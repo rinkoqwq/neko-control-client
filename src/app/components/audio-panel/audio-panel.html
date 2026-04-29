@@ -1,0 +1,30 @@
+<mat-expansion-panel expanded>
+  <mat-expansion-panel-header>
+    <mat-panel-title>Audio</mat-panel-title>
+  </mat-expansion-panel-header>
+  <div class="btn-row">
+    <button mat-flat-button (click)="audio.connectWebRTC()" [disabled]="audio.isConnected$ | async" class="audio-btn">
+      <mat-icon>cell_tower</mat-icon> WebRTC
+    </button>
+    <button mat-stroked-button (click)="audio.connectWS()" [disabled]="audio.isConnected$ | async" class="audio-btn">
+      <mat-icon>swap_vert</mat-icon> WS
+    </button>
+  </div>
+  <div class="btn-row">
+    <button mat-stroked-button (click)="audio.disconnect()" [disabled]="!(audio.isConnected$ | async)" class="audio-btn">
+      <mat-icon>stop_circle</mat-icon> Disconnect
+    </button>
+    <button mat-button (click)="audio.toggleMute()" [disabled]="!(audio.isConnected$ | async)" class="audio-btn">
+      <mat-icon>{{ (audio.isMuted$ | async) ? 'mic_off' : 'mic' }}</mat-icon>
+      {{ (audio.isMuted$ | async) ? 'Unmute' : 'Mute' }}
+    </button>
+  </div>
+  <div class="level-label">Local Mic</div>
+  <div class="audio-level-track">
+    <div class="audio-level-fill" [style.width.%]="audio.localLevel$ | async"></div>
+  </div>
+  <div class="level-label">Remote Audio</div>
+  <div class="audio-level-track">
+    <div class="audio-level-fill" [style.width.%]="audio.remoteLevel$ | async"></div>
+  </div>
+</mat-expansion-panel>

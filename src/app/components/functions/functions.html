@@ -1,0 +1,15 @@
+@if (rig.functions$ | async; as fns) {
+<mat-expansion-panel expanded>
+  <mat-expansion-panel-header>
+    <mat-panel-title>Functions</mat-panel-title>
+  </mat-expansion-panel-header>
+  <div class="func-grid">
+    @for (f of funcs; track f.key) {
+      <label class="func-item">
+        <mat-slide-toggle [checked]="!!fns[f.key]" (change)="onToggle(f.key, $event.checked)"></mat-slide-toggle>
+        <span>{{ f.label }}</span>
+      </label>
+    }
+  </div>
+</mat-expansion-panel>
+}

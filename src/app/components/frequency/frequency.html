@@ -1,0 +1,43 @@
+<div class="card">
+  <div class="freq-row">
+    <button mat-icon-button (click)="adjustFreq(-5000)" title="-5 kHz">
+      <mat-icon>keyboard_double_arrow_left</mat-icon>
+    </button>
+    <button mat-icon-button (click)="adjustFreq(-1000)" title="-1 kHz">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <mat-form-field class="freq-field" appearance="outline" subscriptSizing="dynamic">
+      <input matInput type="number" step="0.000001" [(ngModel)]="freqDisplay"
+             (focus)="onFocus()" (blur)="onBlur()" (keydown)="onKeydown($event)">
+    </mat-form-field>
+    <button mat-icon-button (click)="adjustFreq(1000)" title="+1 kHz">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+    <button mat-icon-button (click)="adjustFreq(5000)" title="+5 kHz">
+      <mat-icon>keyboard_double_arrow_right</mat-icon>
+    </button>
+  </div>
+
+  <div class="select-row">
+    <mat-form-field appearance="outline" class="select-field">
+      <mat-label>Mode</mat-label>
+      <mat-select [value]="rig.mode$ | async" (selectionChange)="rig.setMode($event.value)">
+        @for (m of modes; track m) {
+          <mat-option [value]="m">{{ m }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="select-field">
+      <mat-label>VFO</mat-label>
+      <mat-select [value]="rig.vfo$ | async" (selectionChange)="rig.setVFO($event.value)">
+        @for (v of vfos; track v.value) {
+          <mat-option [value]="v.value">{{ v.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <button mat-flat-button class="ptt-btn" [class.active]="rig.ptt$ | async" (click)="rig.togglePTT()">
+    {{ (rig.ptt$ | async) ? 'PTT ON' : 'PTT OFF' }}
+  </button>
+</div>

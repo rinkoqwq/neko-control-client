@@ -1,0 +1,36 @@
+@if (rig.meters$ | async; as m) {
+<mat-expansion-panel expanded>
+  <mat-expansion-panel-header>
+    <mat-panel-title>Meters</mat-panel-title>
+  </mat-expansion-panel-header>
+  <div class="meters-grid">
+    <div class="meter-item">
+      <div class="meter-header">
+        <span class="meter-label">Signal</span>
+        <span class="meter-value">{{ m.strengthText }}</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill strength" [style.width.%]="strengthPercent(m.strength)"></div>
+      </div>
+    </div>
+    <div class="meter-item">
+      <div class="meter-header">
+        <span class="meter-label">SWR</span>
+        <span class="meter-value">{{ m.swr | number:'1.1-1' }}</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" [style.width.%]="swrPercent(m.swr)" [style.background-color]="swrColor(m.swr)"></div>
+      </div>
+    </div>
+    <div class="meter-item">
+      <div class="meter-header">
+        <span class="meter-label">ALC</span>
+        <span class="meter-value">{{ m.alc | number:'1.1-1' }} dB</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill alc" [style.width.%]="alcPercent(m.alc)"></div>
+      </div>
+    </div>
+  </div>
+</mat-expansion-panel>
+}

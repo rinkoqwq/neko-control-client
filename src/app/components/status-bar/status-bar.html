@@ -1,0 +1,13 @@
+<div class="status-row">
+  <span class="status-chip">
+    <span class="dot" [class.connected]="(rig.status$ | async) === 'connected'"
+                       [class.connecting]="(rig.status$ | async) === 'connecting'"></span>
+    <span>Rig: {{ (rig.status$ | async) || 'disconnected' }}</span>
+  </span>
+  <span class="status-chip">
+    <span class="dot" [class.connected]="(audio.status$ | async) === 'connected'"
+                       [class.connecting]="(audio.status$ | async) === 'connecting'"
+                       [class.error]="(audio.status$ | async) === 'error'"></span>
+    <span>Audio: {{ (audio.status$ | async) === 'connected' ? ((audio.mode$ | async) === 'webrtc' ? 'WebRTC' : 'WS') : (audio.status$ | async) || 'off' }}</span>
+  </span>
+</div>

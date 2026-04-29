@@ -1,0 +1,45 @@
+@if (rig.levels$ | async; as lvls) {
+<mat-expansion-panel expanded>
+  <mat-expansion-panel-header>
+    <mat-panel-title>Levels</mat-panel-title>
+  </mat-expansion-panel-header>
+  <div class="levels-grid">
+    @for (s of sliders; track s.key) {
+      <div class="level-item">
+        <div class="level-header">
+          @if (s.func) {
+            <span class="level-label-with-toggle">
+              <mat-slide-toggle [checked]="!!(rig.functions$ | async)?.[s.func!]"
+                                (change)="onFuncToggle(s.func!, $event.checked)"></mat-slide-toggle>
+              <span>{{ s.label }}</span>
+            </span>
+          } @else {
+            <span class="level-label">{{ s.label }}</span>
+          }
+          <span class="level-value">{{ getDisplayValue(s, lvls[s.key] || 0) }}</span>
+        </div>
+        <mat-slider [min]="s.min" [max]="s.max" [step]="1">
+          <input matSliderThumb [value]="getSliderValue(s, lvls[s.key] || 0)"
+                 (valueChange)="onSliderChange(s, $event)">
+        </mat-slider>
+      </div>
+    }
+    @for (sel of selects; track sel.key) {
+      <div class="level-item">
+        <div class="level-header">
+          <span class="level-label">{{ sel.label }}</span>
+          <span class="level-value">{{ getSelectDisplayValue(sel.key, lvls[sel.key] || 0) }}</span>
+        </div>
+        <mat-form-field appearance="outline" class="level-select">
+          <mat-select [value]="Math.round(lvls[sel.key] || 0)"
+                      (selectionChange)="onSelectChange(sel.key, $event.value)">
+            @for (opt of sel.options; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+    }
+  </div>
+</mat-expansion-panel>
+}

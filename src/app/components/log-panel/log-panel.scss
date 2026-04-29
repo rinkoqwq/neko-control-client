@@ -1,0 +1,22 @@
+.log-card {
+  padding: 0 !important;
+}
+
+.log-area {
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 14px;
+  font-family: 'Roboto Mono', 'Consolas', monospace;
+  font-size: 0.7rem;
+  color: var(--mat-sys-on-surface-variant);
+  line-height: 1.6;
+
+  div {
+    margin-bottom: 1px;
+  }
+
+  .info { color: var(--mat-sys-primary); }
+  .success { color: var(--mat-sys-tertiary); }
+  .error { color: var(--mat-sys-error); }
+  .warn { color: #c8930a; }
+}

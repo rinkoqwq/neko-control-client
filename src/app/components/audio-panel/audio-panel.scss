@@ -1,0 +1,35 @@
+.btn-row {
+  display: flex;
+  gap: 10px;
+
+  & + .btn-row {
+    margin-top: 10px;
+  }
+}
+
+.audio-btn {
+  flex: 1;
+}
+
+.level-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+  margin-bottom: 6px;
+}
+
+.audio-level-track {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: var(--mat-sys-surface-container-highest);
+}
+
+.audio-level-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 3px;
+  transition: width 0.1s;
+  background: var(--mat-sys-primary);
+}

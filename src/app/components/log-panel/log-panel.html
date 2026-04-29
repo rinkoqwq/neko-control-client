@@ -1,0 +1,7 @@
+<div class="card outlined log-card">
+  <div #logArea class="log-area">
+    @for (entry of log.logs$ | async; track trackByIndex($index)) {
+      <div [class]="entry.type">[{{ entry.time }}] {{ entry.message }}</div>
+    }
+  </div>
+</div>

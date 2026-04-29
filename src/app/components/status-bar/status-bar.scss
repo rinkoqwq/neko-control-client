@@ -1,0 +1,46 @@
+.status-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 20px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mat-sys-outline);
+  flex-shrink: 0;
+
+  &.connected {
+    background: var(--mat-sys-tertiary);
+    box-shadow: 0 0 8px rgba(58, 138, 92, 0.5);
+  }
+
+  &.connecting {
+    background: #f0a030;
+    animation: pulse 1s infinite;
+  }
+
+  &.error {
+    background: var(--mat-sys-error);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
