@@ -44,7 +44,25 @@
   </div>
 
   <div class="eq-section">
-    <div class="section-label">MIC EQ</div>
+    <div class="eq-header">
+      <span class="section-label">MIC EQ</span>
+      <div class="eq-profile-controls">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="eq-profile-select">
+          <mat-select [value]="eq.selectedId$ | async" (selectionChange)="onProfileSelect($event.value)">
+            <mat-option [value]="null">New Profile</mat-option>
+            @for (p of eq.profiles$ | async; track p.id) {
+              <mat-option [value]="p.id">Profile {{ p.id }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-icon-button (click)="saveEq()" matTooltip="Save">
+          <mat-icon>save</mat-icon>
+        </button>
+        <button mat-icon-button (click)="deleteEq()" [disabled]="!(eq.selectedId$ | async)" matTooltip="Delete">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    </div>
     <weq8-ui #eqUI></weq8-ui>
   </div>
 </mat-expansion-panel>
