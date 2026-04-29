@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, NgZone } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { LogService } from './log.service';
+import { WEQ8Runtime } from 'weq8';
 
 export type AudioStatus = 'off' | 'connecting' | 'connected' | 'error';
 export type AudioMode = null | 'webrtc' | 'ws';
@@ -25,12 +26,18 @@ export class AudioService implements OnDestroy {
   private captureWorkletNode: AudioWorkletNode | null = null;
   private playbackWorkletNode: AudioWorkletNode | null = null;
 
+  private inputGainNode: GainNode | null = null;
+  private outputGainNode: GainNode | null = null;
+  weq8Runtime: WEQ8Runtime | null = null;
+
   readonly status$ = new BehaviorSubject<AudioStatus>('off');
   readonly mode$ = new BehaviorSubject<AudioMode>(null);
   readonly isMuted$ = new BehaviorSubject<boolean>(false);
   readonly localLevel$ = new BehaviorSubject<number>(0);
   readonly remoteLevel$ = new BehaviorSubject<number>(0);
   readonly isConnected$ = new BehaviorSubject<boolean>(false);
+  readonly inputGain$ = new BehaviorSubject<number>(100);
+  readonly outputGain$ = new BehaviorSubject<number>(100);
 
   constructor(private log: LogService, private zone: NgZone) {
     window.addEventListener('beforeunload', this.onBeforeUnload);
@@ -54,10 +61,36 @@ export class AudioService implements OnDestroy {
     });
     this.log.addLog('Microphone access granted', 'success');
     this.audioContext = new AudioContext({ sampleRate: SAMPLE_RATE });
-    const src = this.audioContext.createMediaStreamSource(this.localStream);
+
+    this.inputGainNode = this.audioContext.createGain();
+    this.outputGainNode = this.audioContext.createGain();
+    this.inputGainNode.gain.value = this.inputGain$.value / 100;
+    this.outputGainNode.gain.value = this.outputGain$.value / 100;
+
+    this.weq8Runtime = new WEQ8Runtime(this.audioContext);
+
     this.localAnalyser = this.audioContext.createAnalyser();
     this.localAnalyser.fftSize = 256;
-    src.connect(this.localAnalyser);
+
+    // mic → inputGain → EQ → localAnalyser
+    const src = this.audioContext.createMediaStreamSource(this.localStream);
+    src.connect(this.inputGainNode);
+    this.inputGainNode.connect(this.weq8Runtime.input);
+    this.weq8Runtime.connect(this.localAnalyser);
+  }
+
+  setInputGain(percent: number) {
+    this.inputGain$.next(percent);
+    if (this.inputGainNode && this.audioContext) {
+      this.inputGainNode.gain.setValueAtTime(percent / 100, this.audioContext.currentTime);
+    }
+  }
+
+  setOutputGain(percent: number) {
+    this.outputGain$.next(percent);
+    if (this.outputGainNode && this.audioContext) {
+      this.outputGainNode.gain.setValueAtTime(percent / 100, this.audioContext.currentTime);
+    }
   }
 
   private startLevelMetering() {
@@ -93,20 +126,26 @@ export class AudioService implements OnDestroy {
       this.log.addLog('[Audio] Requesting microphone...', 'info');
       await this.setupMicAndContext();
 
+      // Create processed stream: EQ output → MediaStreamDestination
+      const dest = this.audioContext!.createMediaStreamDestination();
+      this.weq8Runtime!.connect(dest);
+
       const cfgResp = await fetch('/audio/config');
       const config = await cfgResp.json();
 
       this.pc = new RTCPeerConnection({ iceServers: config.iceServers });
-      this.localStream!.getTracks().forEach(track => this.pc!.addTrack(track, this.localStream!));
+      dest.stream.getTracks().forEach(track => this.pc!.addTrack(track, dest.stream));
 
       this.pc.ontrack = (event) => {
         this.log.addLog('[Audio] Received remote track', 'success');
         const audioEl = document.getElementById('remoteAudio') as HTMLAudioElement;
-        if (audioEl) audioEl.srcObject = event.streams[0];
+        if (audioEl) { audioEl.srcObject = event.streams[0]; audioEl.volume = 0; }
         const src = this.audioContext!.createMediaStreamSource(event.streams[0]);
         this.remoteAnalyser = this.audioContext!.createAnalyser();
         this.remoteAnalyser.fftSize = 256;
-        src.connect(this.remoteAnalyser);
+        src.connect(this.outputGainNode!);
+        this.outputGainNode!.connect(this.audioContext!.destination);
+        this.outputGainNode!.connect(this.remoteAnalyser);
       };
 
       this.pc.oniceconnectionstatechange = () => {
@@ -203,15 +242,17 @@ export class AudioService implements OnDestroy {
       await this.audioContext!.audioWorklet.addModule(URL.createObjectURL(new Blob([captureCode], { type: 'application/javascript' })));
       await this.audioContext!.audioWorklet.addModule(URL.createObjectURL(new Blob([playbackCode], { type: 'application/javascript' })));
 
-      const micSrc = this.audioContext!.createMediaStreamSource(this.localStream!);
       this.captureWorkletNode = new AudioWorkletNode(this.audioContext!, 'capture-processor');
-      micSrc.connect(this.captureWorkletNode);
+      // EQ output → captureWorklet (EQ already connected to localAnalyser in setupMicAndContext)
+      this.weq8Runtime!.connect(this.captureWorkletNode);
 
       this.playbackWorkletNode = new AudioWorkletNode(this.audioContext!, 'playback-processor', { outputChannelCount: [1] });
-      this.playbackWorkletNode.connect(this.audioContext!.destination);
       this.remoteAnalyser = this.audioContext!.createAnalyser();
       this.remoteAnalyser.fftSize = 256;
-      this.playbackWorkletNode.connect(this.remoteAnalyser);
+      // playback → outputGain → destination + remoteAnalyser
+      this.playbackWorkletNode.connect(this.outputGainNode!);
+      this.outputGainNode!.connect(this.audioContext!.destination);
+      this.outputGainNode!.connect(this.remoteAnalyser);
 
       let wsReady = false;
       this.wsEncoder = new AudioEncoder({
@@ -330,6 +371,9 @@ export class AudioService implements OnDestroy {
     if (this.audioContext) { this.audioContext.close(); this.audioContext = null; }
     this.localAnalyser = null;
     this.remoteAnalyser = null;
+    this.inputGainNode = null;
+    this.outputGainNode = null;
+    this.weq8Runtime = null;
     this.isMuted$.next(false);
     this.activeMode = null;
     this.mode$.next(null);

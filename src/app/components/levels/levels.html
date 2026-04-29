@@ -30,7 +30,7 @@
           <span class="level-label">{{ sel.label }}</span>
           <span class="level-value">{{ getSelectDisplayValue(sel.key, lvls[sel.key] || 0) }}</span>
         </div>
-        <mat-form-field appearance="outline" class="level-select">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="level-select">
           <mat-select [value]="Math.round(lvls[sel.key] || 0)"
                       (selectionChange)="onSelectChange(sel.key, $event.value)">
             @for (opt of sel.options; track opt.value) {

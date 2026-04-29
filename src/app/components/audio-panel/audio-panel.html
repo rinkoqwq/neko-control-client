@@ -19,12 +19,32 @@
       {{ (audio.isMuted$ | async) ? 'Unmute' : 'Mute' }}
     </button>
   </div>
-  <div class="level-label">Local Mic</div>
-  <div class="audio-level-track">
-    <div class="audio-level-fill" [style.width.%]="audio.localLevel$ | async"></div>
+
+  <div class="gain-row">
+    <div class="gain-item">
+      <span class="gain-label">Input</span>
+      <div class="slider-with-meter">
+        <div class="meter-fill" #inputMeter></div>
+        <mat-slider min="0" max="200" step="1" class="gain-slider">
+          <input matSliderThumb [value]="audio.inputGain$ | async" (valueChange)="onInputGainChange($event)">
+        </mat-slider>
+      </div>
+      <span class="gain-value">{{ audio.inputGain$ | async }}%</span>
+    </div>
+    <div class="gain-item">
+      <span class="gain-label">Output</span>
+      <div class="slider-with-meter">
+        <div class="meter-fill" #outputMeter></div>
+        <mat-slider min="0" max="200" step="1" class="gain-slider">
+          <input matSliderThumb [value]="audio.outputGain$ | async" (valueChange)="onOutputGainChange($event)">
+        </mat-slider>
+      </div>
+      <span class="gain-value">{{ audio.outputGain$ | async }}%</span>
+    </div>
   </div>
-  <div class="level-label">Remote Audio</div>
-  <div class="audio-level-track">
-    <div class="audio-level-fill" [style.width.%]="audio.remoteLevel$ | async"></div>
+
+  <div class="eq-section">
+    <div class="section-label">MIC EQ</div>
+    <weq8-ui #eqUI></weq8-ui>
   </div>
 </mat-expansion-panel>
