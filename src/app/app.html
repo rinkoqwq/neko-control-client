@@ -1,10 +1,25 @@
 <mat-toolbar color="primary" class="top-bar">
   <span class="toolbar-title">Neko Control</span>
   <span class="toolbar-spacer"></span>
+  <button mat-icon-button [matMenuTriggerFor]="themeMenu" aria-label="Theme">
+    <mat-icon>palette</mat-icon>
+  </button>
   <button mat-icon-button (click)="openSettings()" aria-label="Settings">
     <mat-icon>settings</mat-icon>
   </button>
 </mat-toolbar>
+
+<mat-menu #themeMenu="matMenu">
+  @for (t of theme.themes; track t.id) {
+    <button mat-menu-item (click)="setTheme(t)">
+      <span class="theme-swatch" [style.background]="t.color"></span>
+      <span>{{ t.label }} {{ t.dark ? 'Dark' : 'Light' }}</span>
+      @if (t.id === theme.current.id) {
+        <mat-icon class="theme-check">check</mat-icon>
+      }
+    </button>
+  }
+</mat-menu>
 
 <div class="app-root">
   <app-status-bar />

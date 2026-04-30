@@ -2,6 +2,7 @@ import { Component, HostListener } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { StatusBarComponent } from './components/status-bar/status-bar';
 import { FrequencyComponent } from './components/frequency/frequency';
@@ -11,6 +12,7 @@ import { AudioPanelComponent } from './components/audio-panel/audio-panel';
 import { SettingsPanelComponent } from './components/settings-panel/settings-panel';
 import { LogPanelComponent } from './components/log-panel/log-panel';
 import { RigService } from './services/rig.service';
+import { ThemeService, ThemeOption } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -19,6 +21,7 @@ import { RigService } from './services/rig.service';
     MatToolbarModule,
     MatButtonModule,
     MatIconModule,
+    MatMenuModule,
     StatusBarComponent,
     FrequencyComponent,
     FunctionsComponent,
@@ -33,7 +36,12 @@ export class App {
   constructor(
     private rig: RigService,
     private dialog: MatDialog,
+    public theme: ThemeService,
   ) {}
+
+  setTheme(t: ThemeOption) {
+    this.theme.set(t);
+  }
 
   openSettings() {
     this.dialog.open(SettingsPanelComponent, {

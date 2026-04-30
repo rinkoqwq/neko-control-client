@@ -1,48 +1,85 @@
 @use '@angular/material' as mat;
 
 // ============================================================
-//  Theme Selection — uncomment ONE pair of primary/tertiary
-//  lines inside mat.theme below to switch theme.
-//  Uses Angular Material built-in palettes (with full neutral
-//  support) to avoid transparent components.
+//  Theme definitions — each class generates a full set of
+//  Material 3 CSS custom properties.
 // ============================================================
 
-html {
-  height: 100%;
+html, html.theme-azure-light {
   @include mat.theme((
-    color: (
-      // --- Theme type: uncomment ONE ---
-       theme-type: light,
-      // theme-type: dark,
-
-      // --- Default: no primary/tertiary, uses Angular Material built-in ---
-
-      // --- A: Light Blue (浅蓝清新) ---
-       primary: mat.$azure-palette,
-       //tertiary: mat.$cyan-palette,
-
-      // --- B: Pink (粉色甜美) ---
-       //primary: mat.$rose-palette,
-       //tertiary: mat.$violet-palette,
-
-      // --- C: Original Blue (原版蓝) ---
-      // primary: mat.$blue-palette,
-      // tertiary: mat.$green-palette,
-    ),
+    color: (theme-type: light, primary: mat.$azure-palette),
     typography: Roboto,
     density: 0,
   ));
 }
 
+html.theme-azure-dark {
+  @include mat.theme((
+    color: (theme-type: dark, primary: mat.$azure-palette),
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+html.theme-rose-light {
+  @include mat.theme((
+    color: (theme-type: light, primary: mat.$rose-palette),
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+html.theme-rose-dark {
+  @include mat.theme((
+    color: (theme-type: dark, primary: mat.$rose-palette),
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+html.theme-cyan-light {
+  @include mat.theme((
+    color: (theme-type: light, primary: mat.$cyan-palette),
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+html.theme-cyan-dark {
+  @include mat.theme((
+    color: (theme-type: dark, primary: mat.$cyan-palette),
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+// ============================================================
+//  Global base styles
+// ============================================================
+
 body {
-  // color-scheme should match theme-type above
-  color-scheme: light;
-  // color-scheme: dark;
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   margin: 0;
   height: 100%;
+}
+
+html {
+  height: 100%;
+}
+
+html.theme-azure-dark body,
+html.theme-rose-dark body,
+html.theme-cyan-dark body {
+  color-scheme: dark;
+}
+
+html.theme-azure-light body,
+html.theme-rose-light body,
+html.theme-cyan-light body,
+html:not([class*="theme-"]) body {
+  color-scheme: light;
 }
 
 .app-root {
