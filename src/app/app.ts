@@ -1,11 +1,15 @@
 import { Component, HostListener } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatDialog } from '@angular/material/dialog';
 import { StatusBarComponent } from './components/status-bar/status-bar';
 import { FrequencyComponent } from './components/frequency/frequency';
 import { MetersComponent } from './components/meters/meters';
 import { FunctionsComponent } from './components/functions/functions';
 import { LevelsComponent } from './components/levels/levels';
 import { AudioPanelComponent } from './components/audio-panel/audio-panel';
+import { SettingsPanelComponent } from './components/settings-panel/settings-panel';
 import { LogPanelComponent } from './components/log-panel/log-panel';
 import { RigService } from './services/rig.service';
 
@@ -14,6 +18,8 @@ import { RigService } from './services/rig.service';
   standalone: true,
   imports: [
     MatToolbarModule,
+    MatButtonModule,
+    MatIconModule,
     StatusBarComponent,
     FrequencyComponent,
     MetersComponent,
@@ -26,7 +32,17 @@ import { RigService } from './services/rig.service';
   styleUrl: './app.scss',
 })
 export class App {
-  constructor(private rig: RigService) {}
+  constructor(
+    private rig: RigService,
+    private dialog: MatDialog,
+  ) {}
+
+  openSettings() {
+    this.dialog.open(SettingsPanelComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+    });
+  }
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(e: KeyboardEvent) {

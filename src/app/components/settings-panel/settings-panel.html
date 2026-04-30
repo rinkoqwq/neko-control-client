@@ -1,0 +1,76 @@
+<h2 mat-dialog-title>Settings</h2>
+
+<mat-dialog-content>
+  <h3 class="section-title">Rig / Serial</h3>
+  <div class="settings-grid">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+      <mat-label>Rig Model</mat-label>
+      <input matInput
+             [(ngModel)]="rigSearch"
+             [matAutocomplete]="rigAuto"
+             (ngModelChange)="filterRigs()"
+             placeholder="Search rig...">
+      <mat-autocomplete #rigAuto="matAutocomplete" [displayWith]="displayRig" (optionSelected)="selectRig($event.option.value)">
+        @for (rig of filteredRigs; track rig.model) {
+          <mat-option [value]="rig">{{ rig.mfg_name }} {{ rig.model_name }} ({{ rig.model }})</mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+      <mat-label>Serial Port</mat-label>
+      <mat-select [(value)]="serialPort">
+        <mat-option value="">None</mat-option>
+        @for (port of settings.serialPorts$ | async; track port) {
+          <mat-option [value]="port">{{ port }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (settings.audioDevices$ | async; as devs) {
+    <h3 class="section-title">Audio</h3>
+    <div class="settings-grid">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+        <mat-label>Capture Device</mat-label>
+        <mat-select [(value)]="captureDevice">
+          <mat-option [value]="-1">Default</mat-option>
+          @for (d of devs.capture; track d.index) {
+            <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+        <mat-label>Playback Device</mat-label>
+        <mat-select [(value)]="playbackDevice">
+          <mat-option [value]="-1">Default</mat-option>
+          @for (d of devs.playback; track d.index) {
+            <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+        <mat-label>Sample Rate</mat-label>
+        <input matInput type="number" [(ngModel)]="sampleRate" [matAutocomplete]="srAuto" placeholder="e.g. 48000">
+        <span matTextSuffix>Hz</span>
+        <mat-autocomplete #srAuto="matAutocomplete">
+          @for (rate of sampleRates; track rate) {
+            <mat-option [value]="rate">{{ rate }} Hz</mat-option>
+          }
+        </mat-autocomplete>
+      </mat-form-field>
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-stroked-button (click)="refreshDevices()">
+    <mat-icon>refresh</mat-icon> Refresh
+  </button>
+  <button mat-stroked-button mat-dialog-close>Cancel</button>
+  <button mat-flat-button (click)="save()" [disabled]="settings.saving$ | async">
+    <mat-icon>save</mat-icon> Save & Apply
+  </button>
+</mat-dialog-actions>
