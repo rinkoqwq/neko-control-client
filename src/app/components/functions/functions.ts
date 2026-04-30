@@ -18,7 +18,6 @@ export class FunctionsComponent {
     { key: 'TSQL', label: 'TSQL' },
     { key: 'MON', label: 'Monitor' },
     { key: 'TUNER', label: 'Tuner' },
-    { key: 'NB', label: 'NB' },
     { key: 'ANF', label: 'ANF' },
     { key: 'COMP', label: 'COMP' },
   ];

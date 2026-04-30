@@ -19,7 +19,7 @@
   </div>
 
   <div class="select-row">
-    <mat-form-field appearance="outline" class="select-field">
+    <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
       <mat-label>Mode</mat-label>
       <mat-select [value]="rig.mode$ | async" (selectionChange)="rig.setMode($event.value)">
         @for (m of modes; track m) {
@@ -27,7 +27,7 @@
         }
       </mat-select>
     </mat-form-field>
-    <mat-form-field appearance="outline" class="select-field">
+    <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
       <mat-label>VFO</mat-label>
       <mat-select [value]="rig.vfo$ | async" (selectionChange)="rig.setVFO($event.value)">
         @for (v of vfos; track v.value) {
@@ -36,6 +36,38 @@
       </mat-select>
     </mat-form-field>
   </div>
+
+  @if (rig.meters$ | async; as m) {
+    <div class="meters-grid">
+      <div class="meter-item">
+        <div class="meter-header">
+          <span class="meter-label">Signal</span>
+          <span class="meter-value">{{ m.strengthText }}</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill strength" [style.width.%]="strengthPercent(m.strength)"></div>
+        </div>
+      </div>
+      <div class="meter-item">
+        <div class="meter-header">
+          <span class="meter-label">SWR</span>
+          <span class="meter-value">{{ m.swr | number:'1.1-1' }}</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" [style.width.%]="swrPercent(m.swr)" [style.background-color]="swrColor(m.swr)"></div>
+        </div>
+      </div>
+      <div class="meter-item">
+        <div class="meter-header">
+          <span class="meter-label">ALC</span>
+          <span class="meter-value">{{ m.alc | number:'1.1-1' }} dB</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill alc" [style.width.%]="alcPercent(m.alc)"></div>
+        </div>
+      </div>
+    </div>
+  }
 
   <button mat-flat-button class="ptt-btn" [class.active]="rig.ptt$ | async" (click)="rig.togglePTT()">
     {{ (rig.ptt$ | async) ? 'PTT ON' : 'PTT OFF' }}

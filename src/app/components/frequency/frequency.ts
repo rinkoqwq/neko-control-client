@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +12,7 @@ import { RigService } from '../../services/rig.service';
 @Component({
   selector: 'app-frequency',
   standalone: true,
-  imports: [AsyncPipe, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [AsyncPipe, DecimalPipe, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './frequency.html',
   styleUrl: './frequency.scss',
 })
@@ -62,5 +62,24 @@ export class FrequencyComponent implements OnInit, OnDestroy {
 
   adjustFreq(delta: number) {
     this.rig.adjustFreq(delta);
+  }
+
+  strengthPercent(value: number): number {
+    return Math.min(Math.max(((value + 70) / 110) * 100, 0), 100);
+  }
+
+  swrPercent(value: number): number {
+    return Math.max(Math.min((value - 1) * 50, 100), 0);
+  }
+
+  swrColor(value: number): string {
+    if (value <= 1.5) return '#4CAF50';
+    if (value <= 2.0) return '#F0E68C';
+    if (value <= 3.0) return '#FFA500';
+    return '#FF0000';
+  }
+
+  alcPercent(value: number): number {
+    return Math.max(Math.min((value + 30) * 3.33, 100), 0);
   }
 }

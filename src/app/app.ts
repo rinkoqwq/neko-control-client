@@ -5,7 +5,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { StatusBarComponent } from './components/status-bar/status-bar';
 import { FrequencyComponent } from './components/frequency/frequency';
-import { MetersComponent } from './components/meters/meters';
 import { FunctionsComponent } from './components/functions/functions';
 import { LevelsComponent } from './components/levels/levels';
 import { AudioPanelComponent } from './components/audio-panel/audio-panel';
@@ -22,7 +21,6 @@ import { RigService } from './services/rig.service';
     MatIconModule,
     StatusBarComponent,
     FrequencyComponent,
-    MetersComponent,
     FunctionsComponent,
     LevelsComponent,
     AudioPanelComponent,
