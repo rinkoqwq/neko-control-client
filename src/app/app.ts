@@ -45,7 +45,7 @@ export class App {
 
   openSettings() {
     this.dialog.open(SettingsPanelComponent, {
-      width: '520px',
+      width: '800px',
       maxWidth: '95vw',
     });
   }

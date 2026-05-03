@@ -1,0 +1,67 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+
+export interface RigProfile {
+  id: number;
+  name: string;
+  rig_model: number;
+  serial_port: string;
+  capture_device: number;
+  playback_device: number;
+  sample_rate: number;
+  funcs: string[];
+  levels: string[];
+  isActive: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class RigProfileService {
+  readonly profiles$ = new BehaviorSubject<RigProfile[]>([]);
+
+  async loadProfiles() {
+    const res = await fetch('/api/rig-profiles');
+    const profiles: RigProfile[] = await res.json();
+    this.profiles$.next(profiles);
+    return profiles;
+  }
+
+  async addProfile(p: Partial<RigProfile>): Promise<number> {
+    const res = await fetch('/api/rig-profiles/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p),
+    });
+    const data = await res.json();
+    await this.loadProfiles();
+    return data.id;
+  }
+
+  async updateProfile(p: Partial<RigProfile>) {
+    await fetch('/api/rig-profiles/set', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p),
+    });
+    await this.loadProfiles();
+  }
+
+  async deleteProfile(id: number) {
+    await fetch('/api/rig-profiles/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    await this.loadProfiles();
+  }
+
+  async activate(id: number) {
+    await fetch('/api/rig-profiles/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    await this.loadProfiles();
+  }
+}

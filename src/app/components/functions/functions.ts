@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatExpansionModule } from '@angular/material/expansion';
-import { RigService } from '../../services/rig.service';
+import { RigService, FuncCap } from '../../services/rig.service';
 
 @Component({
   selector: 'app-functions',
@@ -12,19 +12,15 @@ import { RigService } from '../../services/rig.service';
   styleUrl: './functions.scss',
 })
 export class FunctionsComponent {
-  funcs = [
-    { key: 'VOX', label: 'VOX' },
-    { key: 'TONE', label: 'TONE' },
-    { key: 'TSQL', label: 'TSQL' },
-    { key: 'MON', label: 'Monitor' },
-    { key: 'TUNER', label: 'Tuner' },
-    { key: 'ANF', label: 'ANF' },
-    { key: 'COMP', label: 'COMP' },
-  ];
+  funcs: FuncCap[] = [];
 
-  constructor(public rig: RigService) {}
+  constructor(public rig: RigService) {
+    this.rig.funcCaps$.subscribe(caps => {
+      this.funcs = caps;
+    });
+  }
 
-  onToggle(key: string, checked: boolean) {
-    this.rig.setFunc(key, checked);
+  onToggle(name: string, checked: boolean) {
+    this.rig.setFunc(name, checked);
   }
 }

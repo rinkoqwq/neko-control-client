@@ -5,10 +5,29 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin: 0 0 8px;
+}
 
-  &:not(:first-child) {
-    margin-top: 16px;
-  }
+// --- Profile selector row ---
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.profile-select {
+  flex: 1;
+  min-width: 0;
+}
+
+// --- Inline editor ---
+
+.profile-editor {
+  margin-top: 12px;
+}
+
+.full-width {
+  width: 100%;
 }
 
 .settings-grid {
@@ -19,6 +38,49 @@
 
 .setting-field {
   width: 100%;
+}
+
+.cap-title {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 12px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toggle-all {
+  font-size: 0.75rem;
+  text-transform: none;
+}
+
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 2px 8px;
+}
+
+.always-hint {
+  font-size: 0.7rem;
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0 0 4px;
+  font-style: italic;
+}
+
+.empty-hint {
+  font-size: 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 @media (max-width: 480px) {

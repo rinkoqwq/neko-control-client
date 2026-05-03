@@ -17,6 +17,18 @@ export interface MeterState {
   alc: number;
 }
 
+export interface FuncCap {
+  name: string;
+  canSet: boolean;
+}
+
+export interface LevelCap {
+  name: string;
+  isFloat: boolean;
+  readOnly: boolean;
+  canSet: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RigService implements OnDestroy {
   private ws: WebSocket | null = null;
@@ -30,6 +42,11 @@ export class RigService implements OnDestroy {
   readonly functions$ = new BehaviorSubject<RigFunctionState>({});
   readonly levels$ = new BehaviorSubject<RigLevelState>({});
   readonly meters$ = new BehaviorSubject<MeterState>({ strength: 0, strengthText: 'S0', swr: 1.0, alc: 0 });
+  readonly funcCaps$ = new BehaviorSubject<FuncCap[]>([]);
+  readonly levelCaps$ = new BehaviorSubject<LevelCap[]>([]);
+  readonly allFuncCaps$ = new BehaviorSubject<FuncCap[]>([]);
+  readonly allLevelCaps$ = new BehaviorSubject<LevelCap[]>([]);
+  readonly activeProfileId$ = new BehaviorSubject<number>(0);
 
   private static readonly SMETER_THRESHOLDS = [-54, -48, -42, -36, -30, -24, -18, -12, -6, 0];
   private static readonly AGC_LABELS = ['OFF', 'SUPERFAST', 'FAST', 'SLOW', 'USER', 'MEDIUM', 'AUTO'];
@@ -60,6 +77,14 @@ export class RigService implements OnDestroy {
       let data: any;
       try { data = JSON.parse(event.data); } catch { return; }
       if (data.type === 'error') { this.log.addLog('[Rig] Error: ' + data.message, 'error'); return; }
+      if (data.type === 'caps') {
+        this.allFuncCaps$.next(data.allFuncs || []);
+        this.allLevelCaps$.next(data.allLevels || []);
+        this.funcCaps$.next(data.funcs || []);
+        this.levelCaps$.next(data.levels || []);
+        this.activeProfileId$.next(data.activeProfile || 0);
+        return;
+      }
       if (data.data) this.updateState(data.data);
     };
 

@@ -1,76 +1,136 @@
 <h2 mat-dialog-title>Settings</h2>
 
 <mat-dialog-content>
-  <h3 class="section-title">Rig / Serial</h3>
-  <div class="settings-grid">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-      <mat-label>Rig Model</mat-label>
-      <input matInput
-             [(ngModel)]="rigSearch"
-             [matAutocomplete]="rigAuto"
-             (ngModelChange)="filterRigs()"
-             placeholder="Search rig...">
-      <mat-autocomplete #rigAuto="matAutocomplete" [displayWith]="displayRig" (optionSelected)="selectRig($event.option.value)">
-        @for (rig of filteredRigs; track rig.model) {
-          <mat-option [value]="rig">{{ rig.mfg_name }} {{ rig.model_name }} ({{ rig.model }})</mat-option>
-        }
-      </mat-autocomplete>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-      <mat-label>Serial Port</mat-label>
-      <mat-select [(value)]="serialPort">
-        <mat-option value="">None</mat-option>
-        @for (port of settings.serialPorts$ | async; track port) {
-          <mat-option [value]="port">{{ port }}</mat-option>
+  <h3 class="section-title">Rig Profile</h3>
+  <div class="profile-row">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="profile-select">
+      <mat-label>Profile</mat-label>
+      <mat-select [value]="rig.activeProfileId$ | async" (selectionChange)="onProfileSelect($event.value)">
+        <mat-option [value]="0">None (disconnected)</mat-option>
+        @for (p of profileService.profiles$ | async; track p.id) {
+          <mat-option [value]="p.id">{{ p.name }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
+    <button mat-icon-button (click)="openNew()" matTooltip="New Profile">
+      <mat-icon>add</mat-icon>
+    </button>
+    <button mat-icon-button (click)="openEdit()" [disabled]="!(rig.activeProfileId$ | async)" matTooltip="Edit Profile">
+      <mat-icon>edit</mat-icon>
+    </button>
+    <button mat-icon-button (click)="deleteProfile()" [disabled]="!(rig.activeProfileId$ | async)" matTooltip="Delete Profile">
+      <mat-icon>delete</mat-icon>
+    </button>
   </div>
 
-  @if (settings.audioDevices$ | async; as devs) {
-    <h3 class="section-title">Audio</h3>
-    <div class="settings-grid">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-        <mat-label>Capture Device</mat-label>
-        <mat-select [(value)]="captureDevice">
-          <mat-option [value]="-1">Default</mat-option>
-          @for (d of devs.capture; track d.index) {
-            <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
-          }
-        </mat-select>
+  @if (editing) {
+    <div class="profile-editor">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+        <mat-label>Profile Name</mat-label>
+        <input matInput [(ngModel)]="name" placeholder="e.g. HF SSB">
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-        <mat-label>Playback Device</mat-label>
-        <mat-select [(value)]="playbackDevice">
-          <mat-option [value]="-1">Default</mat-option>
-          @for (d of devs.playback; track d.index) {
-            <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <h4 class="cap-title">Rig / Serial</h4>
+      <div class="settings-grid">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+          <mat-label>Rig Model</mat-label>
+          <input matInput
+                 [(ngModel)]="rigSearch"
+                 [matAutocomplete]="rigAuto"
+                 (ngModelChange)="filterRigs()"
+                 placeholder="Search rig...">
+          <mat-autocomplete #rigAuto="matAutocomplete" [displayWith]="displayRig" (optionSelected)="selectRig($event.option.value)">
+            @for (rig of filteredRigs; track rig.model) {
+              <mat-option [value]="rig">{{ rig.mfg_name }} {{ rig.model_name }} ({{ rig.model }})</mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-        <mat-label>Sample Rate</mat-label>
-        <input matInput type="number" [(ngModel)]="sampleRate" [matAutocomplete]="srAuto" placeholder="e.g. 48000">
-        <span matTextSuffix>Hz</span>
-        <mat-autocomplete #srAuto="matAutocomplete">
-          @for (rate of sampleRates; track rate) {
-            <mat-option [value]="rate">{{ rate }} Hz</mat-option>
-          }
-        </mat-autocomplete>
-      </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+          <mat-label>Serial Port</mat-label>
+          <mat-select [(value)]="serialPort">
+            <mat-option value="">None</mat-option>
+            @for (port of settings.serialPorts$ | async; track port) {
+              <mat-option [value]="port">{{ port }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      @if (settings.audioDevices$ | async; as devs) {
+        <h4 class="cap-title">Audio</h4>
+        <div class="settings-grid">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+            <mat-label>Capture Device</mat-label>
+            <mat-select [(value)]="captureDevice">
+              <mat-option [value]="-1">Default</mat-option>
+              @for (d of devs.capture; track d.index) {
+                <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+            <mat-label>Playback Device</mat-label>
+            <mat-select [(value)]="playbackDevice">
+              <mat-option [value]="-1">Default</mat-option>
+              @for (d of devs.playback; track d.index) {
+                <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+            <mat-label>Sample Rate</mat-label>
+            <input matInput type="number" [(ngModel)]="sampleRate" [matAutocomplete]="srAuto" placeholder="e.g. 48000">
+            <span matTextSuffix>Hz</span>
+            <mat-autocomplete #srAuto="matAutocomplete">
+              @for (rate of sampleRates; track rate) {
+                <mat-option [value]="rate">{{ rate }} Hz</mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+        </div>
+      }
+
+      <h4 class="cap-title">
+        Functions
+        <mat-checkbox [checked]="allFuncsChecked" [indeterminate]="someFuncsChecked"
+                      (change)="toggleAllFuncs($event.checked)" class="toggle-all">All</mat-checkbox>
+      </h4>
+      <div class="cap-grid">
+        @for (f of profileFuncs; track f.name) {
+          <mat-checkbox [(ngModel)]="f.checked">{{ f.name }}</mat-checkbox>
+        }
+      </div>
+      @if (profileFuncs.length === 0) {
+        <p class="empty-hint">No functions available</p>
+      }
+
+      <h4 class="cap-title">
+        Levels
+        <mat-checkbox [checked]="allLevelsChecked" [indeterminate]="someLevelsChecked"
+                      (change)="toggleAllLevels($event.checked)" class="toggle-all">All</mat-checkbox>
+      </h4>
+      <p class="always-hint">STRENGTH, SWR, ALC are always read</p>
+      <div class="cap-grid">
+        @for (l of profileLevels; track l.name) {
+          <mat-checkbox [(ngModel)]="l.checked">{{ l.name }}</mat-checkbox>
+        }
+      </div>
+      @if (profileLevels.length === 0) {
+        <p class="empty-hint">No levels available</p>
+      }
     </div>
   }
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-stroked-button (click)="refreshDevices()">
-    <mat-icon>refresh</mat-icon> Refresh
+    <mat-icon>refresh</mat-icon> Refresh Devices
   </button>
-  <button mat-stroked-button mat-dialog-close>Cancel</button>
-  <button mat-flat-button (click)="save()" [disabled]="settings.saving$ | async">
+  <button mat-stroked-button mat-dialog-close>Close</button>
+  <button mat-flat-button (click)="saveProfile()" [disabled]="!editing || !name.trim() || saving">
     <mat-icon>save</mat-icon> Save & Apply
   </button>
 </mat-dialog-actions>

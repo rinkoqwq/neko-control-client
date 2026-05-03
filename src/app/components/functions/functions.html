@@ -4,10 +4,10 @@
     <mat-panel-title>Functions</mat-panel-title>
   </mat-expansion-panel-header>
   <div class="func-grid">
-    @for (f of funcs; track f.key) {
+    @for (f of funcs; track f.name) {
       <label class="func-item">
-        <mat-slide-toggle [checked]="!!fns[f.key]" (change)="onToggle(f.key, $event.checked)"></mat-slide-toggle>
-        <span>{{ f.label }}</span>
+        <mat-slide-toggle [checked]="!!fns[f.name]" (change)="onToggle(f.name, $event.checked)" [disabled]="!f.canSet"></mat-slide-toggle>
+        <span>{{ f.name }}</span>
       </label>
     }
   </div>
