@@ -48,11 +48,30 @@
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
           <mat-label>Serial Port</mat-label>
-          <mat-select [(value)]="serialPort">
-            <mat-option value="">None</mat-option>
+          <input matInput [(ngModel)]="serialPort" [matAutocomplete]="portAuto" placeholder="e.g. /dev/ttyUSB0, COM3, localhost:4532">
+          <mat-autocomplete #portAuto="matAutocomplete">
             @for (port of settings.serialPorts$ | async; track port) {
               <mat-option [value]="port">{{ port }}</mat-option>
             }
+          </mat-autocomplete>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+          <mat-label>Baud Rate</mat-label>
+          <input matInput [(ngModel)]="baudRateDisplay" [matAutocomplete]="baudAuto" placeholder="Default">
+          <mat-autocomplete #baudAuto="matAutocomplete" (optionSelected)="baudRate = $event.option.value">
+            @for (rate of commonBaudRates; track rate) {
+              <mat-option [value]="rate">{{ rate }}</mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+          <mat-label>Stop Bits</mat-label>
+          <mat-select [(value)]="stopBits">
+            <mat-option [value]="0">Default</mat-option>
+            <mat-option [value]="1">1</mat-option>
+            <mat-option [value]="2">2</mat-option>
           </mat-select>
         </mat-form-field>
       </div>

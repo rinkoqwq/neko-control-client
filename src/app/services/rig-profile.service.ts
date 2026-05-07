@@ -6,6 +6,8 @@ export interface RigProfile {
   name: string;
   rig_model: number;
   serial_port: string;
+  baud_rate: number;
+  stop_bits: number;
   capture_device: number;
   playback_device: number;
   sample_rate: number;

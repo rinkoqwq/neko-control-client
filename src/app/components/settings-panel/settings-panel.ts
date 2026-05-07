@@ -37,6 +37,8 @@ export class SettingsPanelComponent implements OnInit {
   name = '';
   rigModel = 1;
   serialPort = '';
+  baudRate = 0;
+  stopBits = 0;
   captureDevice = -1;
   playbackDevice = -1;
   sampleRate = 48000;
@@ -47,6 +49,7 @@ export class SettingsPanelComponent implements OnInit {
   saving = false;
 
   readonly sampleRates = [8000, 12000, 16000, 24000, 44100, 48000];
+  readonly commonBaudRates = [4800, 9600, 19200, 38400, 57600, 115200];
 
   constructor(
     public settings: SettingsService,
@@ -98,6 +101,8 @@ export class SettingsPanelComponent implements OnInit {
     this.name = '';
     this.rigModel = 1;
     this.serialPort = '';
+    this.baudRate = 0;
+    this.stopBits = 0;
     this.captureDevice = -1;
     this.playbackDevice = -1;
     this.sampleRate = 48000;
@@ -125,6 +130,8 @@ export class SettingsPanelComponent implements OnInit {
     this.name = profile.name;
     this.rigModel = profile.rig_model;
     this.serialPort = profile.serial_port;
+    this.baudRate = profile.baud_rate || 0;
+    this.stopBits = profile.stop_bits || 0;
     this.captureDevice = profile.capture_device;
     this.playbackDevice = profile.playback_device;
     this.sampleRate = profile.sample_rate || 48000;
@@ -155,6 +162,8 @@ export class SettingsPanelComponent implements OnInit {
       name: profileName,
       rig_model: this.rigModel,
       serial_port: this.serialPort,
+      baud_rate: this.baudRate || 0,
+      stop_bits: this.stopBits || 0,
       capture_device: this.captureDevice,
       playback_device: this.playbackDevice,
       sample_rate: this.sampleRate,
@@ -243,4 +252,7 @@ export class SettingsPanelComponent implements OnInit {
   get someFuncsChecked() { return this.profileFuncs.some(f => f.checked) && !this.allFuncsChecked; }
   get allLevelsChecked() { return this.profileLevels.length > 0 && this.profileLevels.every(l => l.checked); }
   get someLevelsChecked() { return this.profileLevels.some(l => l.checked) && !this.allLevelsChecked; }
+
+  get baudRateDisplay(): string { return this.baudRate ? String(this.baudRate) : ''; }
+  set baudRateDisplay(v: string) { this.baudRate = parseInt(v, 10) || 0; }
 }
