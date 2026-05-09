@@ -9,10 +9,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SettingsService, RigInfo } from '../../services/settings.service';
 import { RigService } from '../../services/rig.service';
 import { RigProfileService, RigProfile } from '../../services/rig-profile.service';
+import { AppSettingsService, AppSettings } from '../../services/app-settings.service';
 import { LogService } from '../../services/log.service';
 
 const ALWAYS_READ_LEVELS = ['STRENGTH', 'SWR', 'ALC'];
@@ -24,7 +26,7 @@ const ALWAYS_READ_LEVELS = ['STRENGTH', 'SWR', 'ALC'];
     AsyncPipe, FormsModule,
     MatButtonModule, MatIconModule, MatDialogModule,
     MatFormFieldModule, MatSelectModule, MatInputModule,
-    MatAutocompleteModule, MatCheckboxModule, MatTooltipModule,
+    MatAutocompleteModule, MatCheckboxModule, MatTabsModule, MatTooltipModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-panel.html',
@@ -32,6 +34,7 @@ const ALWAYS_READ_LEVELS = ['STRENGTH', 'SWR', 'ALC'];
 })
 export class SettingsPanelComponent implements OnInit {
   // Editor state
+  selectedTab = 0;
   editing = false;
   editingId: number | null = null;
   name = '';
@@ -48,6 +51,19 @@ export class SettingsPanelComponent implements OnInit {
   profileLevels: { name: string; checked: boolean }[] = [];
   saving = false;
 
+  // App settings state
+  appSettings: AppSettings = {
+    rigctld_enabled: true,
+    rigctld_addr: ':4532',
+    stun_url: 'stun:stun.cloudflare.com:3478',
+    turn_url: '',
+    turn_user: '',
+    turn_pass: '',
+    quick_poll_ms: 1000,
+    slow_poll_ms: 5000,
+  };
+  savingAppSettings = false;
+
   readonly sampleRates = [8000, 12000, 16000, 24000, 44100, 48000];
   readonly commonBaudRates = [4800, 9600, 19200, 38400, 57600, 115200];
 
@@ -55,6 +71,7 @@ export class SettingsPanelComponent implements OnInit {
     public settings: SettingsService,
     public rig: RigService,
     public profileService: RigProfileService,
+    public appSettingsService: AppSettingsService,
     private log: LogService,
     private cdr: ChangeDetectorRef,
     private dialogRef: MatDialogRef<SettingsPanelComponent>,
@@ -66,6 +83,7 @@ export class SettingsPanelComponent implements OnInit {
       this.settings.loadAudioDevices(),
       this.settings.loadSerialPorts(),
       this.profileService.loadProfiles(),
+      this.appSettingsService.load().then(s => this.appSettings = { ...s }),
     ]);
 
     // Auto-expand current active profile
@@ -128,17 +146,17 @@ export class SettingsPanelComponent implements OnInit {
 
     this.editingId = activeId;
     this.name = profile.name;
-    this.rigModel = profile.rig_model;
-    this.serialPort = profile.serial_port;
-    this.baudRate = profile.baud_rate || 0;
-    this.stopBits = profile.stop_bits || 0;
-    this.captureDevice = profile.capture_device;
-    this.playbackDevice = profile.playback_device;
-    this.sampleRate = profile.sample_rate || 48000;
+    this.rigModel = profile.data.rig_model;
+    this.serialPort = profile.data.serial_port;
+    this.baudRate = profile.data.baud_rate || 0;
+    this.stopBits = profile.data.stop_bits || 0;
+    this.captureDevice = profile.data.capture_device;
+    this.playbackDevice = profile.data.playback_device;
+    this.sampleRate = profile.data.sample_rate || 48000;
     this.updateRigSearch();
 
-    const selFuncs = new Set(profile.funcs);
-    const selLevels = new Set(profile.levels);
+    const selFuncs = new Set(profile.data.funcs);
+    const selLevels = new Set(profile.data.levels);
     this.profileFuncs = this.rig.allFuncCaps$.value.map(f => ({ name: f.name, checked: selFuncs.has(f.name) }));
     this.profileLevels = this.rig.allLevelCaps$.value
       .filter(l => !ALWAYS_READ_LEVELS.includes(l.name))
@@ -160,14 +178,16 @@ export class SettingsPanelComponent implements OnInit {
     const levels = this.profileLevels.filter(l => l.checked).map(l => l.name);
     const data: Partial<RigProfile> = {
       name: profileName,
-      rig_model: this.rigModel,
-      serial_port: this.serialPort,
-      baud_rate: this.baudRate || 0,
-      stop_bits: this.stopBits || 0,
-      capture_device: this.captureDevice,
-      playback_device: this.playbackDevice,
-      sample_rate: this.sampleRate,
-      funcs, levels,
+      data: {
+        rig_model: this.rigModel,
+        serial_port: this.serialPort,
+        baud_rate: this.baudRate || 0,
+        stop_bits: this.stopBits || 0,
+        capture_device: this.captureDevice,
+        playback_device: this.playbackDevice,
+        sample_rate: this.sampleRate,
+        funcs, levels,
+      },
     };
 
     this.saving = true;
@@ -255,4 +275,19 @@ export class SettingsPanelComponent implements OnInit {
 
   get baudRateDisplay(): string { return this.baudRate ? String(this.baudRate) : ''; }
   set baudRateDisplay(v: string) { this.baudRate = parseInt(v, 10) || 0; }
+
+  // --- App settings ---
+
+  async saveAppSettings() {
+    this.savingAppSettings = true;
+    this.cdr.markForCheck();
+    try {
+      await this.appSettingsService.save(this.appSettings);
+      this.log.addLog('[Settings] Saved', 'success');
+    } catch {
+      this.log.addLog('[Settings] Save failed', 'error');
+    }
+    this.savingAppSettings = false;
+    this.cdr.markForCheck();
+  }
 }

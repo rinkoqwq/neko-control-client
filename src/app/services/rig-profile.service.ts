@@ -1,9 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
-export interface RigProfile {
-  id: number;
-  name: string;
+export interface ProfileData {
   rig_model: number;
   serial_port: string;
   baud_rate: number;
@@ -13,6 +11,12 @@ export interface RigProfile {
   sample_rate: number;
   funcs: string[];
   levels: string[];
+}
+
+export interface RigProfile {
+  id: number;
+  name: string;
+  data: ProfileData;
   isActive: boolean;
   created_at: string;
   updated_at: string;

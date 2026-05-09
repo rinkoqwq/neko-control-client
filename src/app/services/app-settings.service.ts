@@ -1,0 +1,43 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+
+export interface AppSettings {
+  rigctld_enabled: boolean;
+  rigctld_addr: string;
+  stun_url: string;
+  turn_url: string;
+  turn_user: string;
+  turn_pass: string;
+  quick_poll_ms: number;
+  slow_poll_ms: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AppSettingsService {
+  readonly settings$ = new BehaviorSubject<AppSettings>({
+    rigctld_enabled: true,
+    rigctld_addr: ':4532',
+    stun_url: 'stun:stun.cloudflare.com:3478',
+    turn_url: '',
+    turn_user: '',
+    turn_pass: '',
+    quick_poll_ms: 1000,
+    slow_poll_ms: 5000,
+  });
+
+  async load() {
+    const res = await fetch('/api/settings');
+    const data: AppSettings = await res.json();
+    this.settings$.next(data);
+    return data;
+  }
+
+  async save(s: AppSettings) {
+    await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(s),
+    });
+    this.settings$.next(s);
+  }
+}

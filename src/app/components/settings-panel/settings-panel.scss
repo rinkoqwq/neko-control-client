@@ -1,10 +1,14 @@
-.section-title {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--mat-sys-on-surface-variant);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin: 0 0 8px;
+// --- Tab layout ---
+
+.tab-body {
+  padding: 16px 0;
+}
+
+.tab-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 // --- Profile selector row ---
@@ -38,6 +42,11 @@
 
 .setting-field {
   width: 100%;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
 }
 
 .cap-title {
@@ -74,13 +83,6 @@
   font-size: 0.75rem;
   color: var(--mat-sys-on-surface-variant);
   margin: 4px 0;
-}
-
-.editor-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
 }
 
 @media (max-width: 480px) {
