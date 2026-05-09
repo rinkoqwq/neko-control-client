@@ -1,6 +1,11 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
+export interface CustomButton {
+  label: string;
+  command: string;
+}
+
 export interface ProfileData {
   rig_model: number;
   serial_port: string;
@@ -11,6 +16,7 @@ export interface ProfileData {
   sample_rate: number;
   funcs: string[];
   levels: string[];
+  custom_buttons: CustomButton[];
 }
 
 export interface RigProfile {

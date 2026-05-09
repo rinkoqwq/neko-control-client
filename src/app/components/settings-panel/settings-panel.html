@@ -144,6 +144,26 @@
             @if (profileLevels.length === 0) {
               <p class="empty-hint">No levels available</p>
             }
+
+            <h4 class="cap-title">Custom Buttons</h4>
+            @for (btn of customButtons; track $index) {
+              <div class="custom-btn-row">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="btn-field">
+                  <mat-label>Label</mat-label>
+                  <input matInput [(ngModel)]="btn.label" placeholder="e.g. Split On">
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="btn-field">
+                  <mat-label>Command</mat-label>
+                  <input matInput [(ngModel)]="btn.command" placeholder="e.g. FT1;">
+                </mat-form-field>
+                <button mat-icon-button (click)="removeButton($index)" matTooltip="Remove">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            }
+            <button mat-stroked-button (click)="addButton()" class="add-btn">
+              <mat-icon>add</mat-icon> Add Button
+            </button>
           </div>
         }
 

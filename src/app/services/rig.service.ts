@@ -192,6 +192,17 @@ export class RigService implements OnDestroy {
   setFunc(fn: string, on: boolean) { this.send({ type: 'setFunc', func: fn, value: on ? 1 : 0 }); }
   setLevel(level: string, value: number) { this.send({ type: 'setLevel', level, value }); }
 
+  async sendCommand(command: string): Promise<string> {
+    const res = await fetch('/api/rig/send-command', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ command }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'send failed');
+    return data.reply || '';
+  }
+
   static getAgcLabel(value: number): string {
     return RigService.AGC_LABELS[Math.round(value)] || 'OFF';
   }

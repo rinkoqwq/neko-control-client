@@ -17,6 +17,11 @@ import { RigProfileService, RigProfile } from '../../services/rig-profile.servic
 import { AppSettingsService, AppSettings } from '../../services/app-settings.service';
 import { LogService } from '../../services/log.service';
 
+interface EditableButton {
+  label: string;
+  command: string;
+}
+
 const ALWAYS_READ_LEVELS = ['STRENGTH', 'SWR', 'ALC'];
 
 @Component({
@@ -49,6 +54,7 @@ export class SettingsPanelComponent implements OnInit {
   filteredRigs: RigInfo[] = [];
   profileFuncs: { name: string; checked: boolean }[] = [];
   profileLevels: { name: string; checked: boolean }[] = [];
+  customButtons: EditableButton[] = [];
   saving = false;
 
   // App settings state
@@ -132,6 +138,7 @@ export class SettingsPanelComponent implements OnInit {
     this.profileLevels = allLevels
       .filter(l => !ALWAYS_READ_LEVELS.includes(l.name))
       .map(l => ({ name: l.name, checked: true }));
+    this.customButtons = [];
 
     this.editing = true;
     this.filterRigs();
@@ -161,6 +168,7 @@ export class SettingsPanelComponent implements OnInit {
     this.profileLevels = this.rig.allLevelCaps$.value
       .filter(l => !ALWAYS_READ_LEVELS.includes(l.name))
       .map(l => ({ name: l.name, checked: selLevels.has(l.name) }));
+    this.customButtons = (profile.data.custom_buttons || []).map(b => ({ label: b.label, command: b.command }));
 
     this.editing = true;
     this.filterRigs();
@@ -187,6 +195,10 @@ export class SettingsPanelComponent implements OnInit {
         playback_device: this.playbackDevice,
         sample_rate: this.sampleRate,
         funcs, levels,
+        custom_buttons: this.customButtons.filter(b => b.label.trim() && b.command.trim()).map(b => ({
+          label: b.label.trim(),
+          command: b.command.trim(),
+        })),
       },
     };
 
@@ -275,6 +287,14 @@ export class SettingsPanelComponent implements OnInit {
 
   get baudRateDisplay(): string { return this.baudRate ? String(this.baudRate) : ''; }
   set baudRateDisplay(v: string) { this.baudRate = parseInt(v, 10) || 0; }
+
+  addButton() {
+    this.customButtons.push({ label: '', command: '' });
+  }
+
+  removeButton(idx: number) {
+    this.customButtons.splice(idx, 1);
+  }
 
   // --- App settings ---
 

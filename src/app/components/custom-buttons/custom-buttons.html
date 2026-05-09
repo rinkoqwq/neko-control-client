@@ -1,0 +1,17 @@
+@if (buttons.length > 0) {
+<mat-expansion-panel expanded>
+  <mat-expansion-panel-header>
+    <mat-panel-title>Custom Buttons</mat-panel-title>
+  </mat-expansion-panel-header>
+  <div class="btn-grid">
+    @for (btn of buttons; track $index) {
+      <button mat-flat-button
+              class="cmd-btn"
+              [disabled]="sending.has($index)"
+              (click)="onPress(btn, $index)">
+        {{ btn.label }}
+      </button>
+    }
+  </div>
+</mat-expansion-panel>
+}

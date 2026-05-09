@@ -7,6 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { StatusBarComponent } from './components/status-bar/status-bar';
 import { FrequencyComponent } from './components/frequency/frequency';
 import { FunctionsComponent } from './components/functions/functions';
+import { CustomButtonsComponent } from './components/custom-buttons/custom-buttons';
 import { LevelsComponent } from './components/levels/levels';
 import { AudioPanelComponent } from './components/audio-panel/audio-panel';
 import { SettingsPanelComponent } from './components/settings-panel/settings-panel';
@@ -25,6 +26,7 @@ import { ThemeService, ThemeOption } from './services/theme.service';
     StatusBarComponent,
     FrequencyComponent,
     FunctionsComponent,
+    CustomButtonsComponent,
     LevelsComponent,
     AudioPanelComponent,
     LogPanelComponent,
