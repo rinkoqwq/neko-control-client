@@ -23,6 +23,7 @@ export class CustomButtonsComponent {
     private log: LogService,
     private cdr: ChangeDetectorRef,
   ) {
+    this.profileService.loadProfiles();
     this.rig.activeProfileId$.subscribe(() => this.refresh());
     this.profileService.profiles$.subscribe(() => this.refresh());
   }
