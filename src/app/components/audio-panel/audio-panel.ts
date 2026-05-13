@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, ElementRef, AfterViewChecked, OnInit, OnDestroy, NgZone } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -16,7 +16,7 @@ import 'weq8/ui';
 @Component({
   selector: 'app-audio-panel',
   standalone: true,
-  imports: [AsyncPipe, MatButtonModule, MatIconModule, MatExpansionModule, MatSliderModule, MatFormFieldModule, MatSelectModule, MatTooltipModule],
+  imports: [AsyncPipe, DecimalPipe, MatButtonModule, MatIconModule, MatExpansionModule, MatSliderModule, MatFormFieldModule, MatSelectModule, MatTooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-panel.html',

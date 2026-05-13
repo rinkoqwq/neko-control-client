@@ -65,4 +65,66 @@
     </div>
     <weq8-ui #eqUI></weq8-ui>
   </div>
+
+  @if (audio.webrtcStats$ | async; as stats) {
+    <mat-expansion-panel class="stats-panel">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          WebRTC Stats
+        </mat-panel-title>
+        <mat-panel-description>
+          <span class="stats-summary">
+            <span>{{ stats.rtt | number:'1.0-0' }}ms</span>
+            <span [class.stat-warn]="stats.lossRate > 1" [class.stat-bad]="stats.lossRate > 5">{{ stats.lossRate | number:'1.1-1' }}%</span>
+            <span>{{ stats.inboundBitrate | number:'1.0-0' }}k</span>
+          </span>
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="stat-label">RTT</span>
+          <span class="stat-value">{{ stats.rtt | number:'1.0-0' }} ms</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Jitter</span>
+          <span class="stat-value">{{ stats.jitter | number:'1.1-1' }} ms</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Loss</span>
+          <span class="stat-value" [class.stat-warn]="stats.lossRate > 1" [class.stat-bad]="stats.lossRate > 5">{{ stats.lossRate | number:'1.1-1' }}%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">TX</span>
+          <span class="stat-value">{{ stats.outboundBitrate | number:'1.0-0' }} kbps</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">RX</span>
+          <span class="stat-value">{{ stats.inboundBitrate | number:'1.0-0' }} kbps</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Lost</span>
+          <span class="stat-value">{{ stats.packetsLost }}</span>
+        </div>
+      </div>
+      @if (audio.serverStats$ | async; as srv) {
+        @if (srv.active) {
+          <div class="stats-grid server-stats">
+            <div class="stat-item">
+              <span class="stat-label">Buf</span>
+              <span class="stat-value">{{ srv.player!.bufferMs | number:'1.0-0' }} ms</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Drops</span>
+              <span class="stat-value" [class.stat-warn]="srv.capture!.droppedFrames > 0">{{ srv.capture!.droppedFrames }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Under</span>
+              <span class="stat-value" [class.stat-warn]="srv.player!.underruns > 0">{{ srv.player!.underruns }}</span>
+            </div>
+          </div>
+        }
+      }
+    </mat-expansion-panel>
+  }
 </mat-expansion-panel>

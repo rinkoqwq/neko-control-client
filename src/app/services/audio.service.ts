@@ -6,6 +6,23 @@ import { WEQ8Runtime } from 'weq8';
 export type AudioStatus = 'off' | 'connecting' | 'connected' | 'error';
 export type AudioMode = null | 'webrtc' | 'ws';
 
+export interface WebRTCStats {
+  rtt: number;
+  jitter: number;
+  packetsReceived: number;
+  packetsSent: number;
+  packetsLost: number;
+  lossRate: number;
+  inboundBitrate: number;
+  outboundBitrate: number;
+}
+
+export interface ServerBufferStats {
+  active: boolean;
+  capture?: { droppedFrames: number };
+  player?: { underruns: number; overflows: number; bufferMs: number };
+}
+
 const SAMPLE_RATE = 48000;
 const FRAME_DURATION_MS = 20;
 const FRAME_SIZE = SAMPLE_RATE * FRAME_DURATION_MS / 1000;
@@ -30,6 +47,11 @@ export class AudioService implements OnDestroy {
   private outputGainNode: GainNode | null = null;
   weq8Runtime: WEQ8Runtime | null = null;
 
+  private statsTimer: ReturnType<typeof setInterval> | null = null;
+  private serverStatsTimer: ReturnType<typeof setInterval> | null = null;
+  private prevInboundReport: { timestamp: number; bytesReceived: number; packetsReceived: number; packetsLost: number } | null = null;
+  private prevOutboundReport: { timestamp: number; bytesSent: number } | null = null;
+
   readonly status$ = new BehaviorSubject<AudioStatus>('off');
   readonly mode$ = new BehaviorSubject<AudioMode>(null);
   readonly isMuted$ = new BehaviorSubject<boolean>(false);
@@ -38,6 +60,8 @@ export class AudioService implements OnDestroy {
   readonly isConnected$ = new BehaviorSubject<boolean>(false);
   readonly inputGain$ = new BehaviorSubject<number>(100);
   readonly outputGain$ = new BehaviorSubject<number>(100);
+  readonly webrtcStats$ = new BehaviorSubject<WebRTCStats | null>(null);
+  readonly serverStats$ = new BehaviorSubject<ServerBufferStats | null>(null);
 
   constructor(private log: LogService, private zone: NgZone) {
     window.addEventListener('beforeunload', this.onBeforeUnload);
@@ -185,6 +209,7 @@ export class AudioService implements OnDestroy {
       this.mode$.next('webrtc');
       this.isConnected$.next(true);
       this.startLevelMetering();
+      this.startStatsPolling();
     } catch (err: any) {
       this.log.addLog(`[Audio] Error: ${err.message}`, 'error');
       this.status$.next('error');
@@ -359,8 +384,84 @@ export class AudioService implements OnDestroy {
     this.log.addLog(next ? 'Microphone muted' : 'Microphone unmuted', next ? 'warn' : 'success');
   }
 
+  private startStatsPolling() {
+    this.stopStatsPolling();
+    this.prevInboundReport = null;
+    this.prevOutboundReport = null;
+
+    this.statsTimer = setInterval(async () => {
+      if (!this.pc) return;
+      try {
+        const stats = await this.pc.getStats();
+        let rtt = 0;
+        let jitter = 0;
+        let packetsReceived = 0;
+        let packetsSent = 0;
+        let packetsLost = 0;
+        let inboundBitrate = 0;
+        let outboundBitrate = 0;
+
+        stats.forEach((report: any) => {
+          if (report.type === 'candidate-pair' && report.nominated) {
+            rtt = (report.currentRoundTripTime ?? 0) * 1000;
+          }
+          if (report.type === 'inbound-rtp' && report.kind === 'audio') {
+            jitter = (report.jitter ?? 0) * 1000;
+            packetsReceived = report.packetsReceived ?? 0;
+            packetsLost = report.packetsLost ?? 0;
+            const now = report.timestamp;
+            const bytes = report.bytesReceived ?? 0;
+            if (this.prevInboundReport) {
+              const dt = (now - this.prevInboundReport.timestamp) / 1000;
+              if (dt > 0) {
+                inboundBitrate = ((bytes - this.prevInboundReport.bytesReceived) * 8) / dt / 1000;
+              }
+            }
+            this.prevInboundReport = { timestamp: now, bytesReceived: bytes, packetsReceived, packetsLost };
+          }
+          if (report.type === 'outbound-rtp' && report.kind === 'audio') {
+            packetsSent = report.packetsSent ?? 0;
+            const now = report.timestamp;
+            const bytes = report.bytesSent ?? 0;
+            if (this.prevOutboundReport) {
+              const dt = (now - this.prevOutboundReport.timestamp) / 1000;
+              if (dt > 0) {
+                outboundBitrate = ((bytes - this.prevOutboundReport.bytesSent) * 8) / dt / 1000;
+              }
+            }
+            this.prevOutboundReport = { timestamp: now, bytesSent: bytes };
+          }
+        });
+
+        const totalExpected = packetsReceived + packetsLost;
+        const lossRate = totalExpected > 0 ? (packetsLost / totalExpected) * 100 : 0;
+
+        this.webrtcStats$.next({ rtt, jitter, packetsReceived, packetsSent, packetsLost, lossRate, inboundBitrate, outboundBitrate });
+      } catch {}
+    }, 2000);
+
+    this.serverStatsTimer = setInterval(async () => {
+      try {
+        const resp = await fetch('/audio/stats');
+        if (resp.ok) {
+          this.serverStats$.next(await resp.json());
+        }
+      } catch {}
+    }, 3000);
+  }
+
+  private stopStatsPolling() {
+    if (this.statsTimer) { clearInterval(this.statsTimer); this.statsTimer = null; }
+    if (this.serverStatsTimer) { clearInterval(this.serverStatsTimer); this.serverStatsTimer = null; }
+    this.webrtcStats$.next(null);
+    this.serverStats$.next(null);
+    this.prevInboundReport = null;
+    this.prevOutboundReport = null;
+  }
+
   private cleanup() {
     if (this.animFrameId) { cancelAnimationFrame(this.animFrameId); this.animFrameId = null; }
+    this.stopStatsPolling();
     if (this.pc) { this.pc.close(); this.pc = null; }
     if (this.ws) { this.ws.close(); this.ws = null; }
     try { if (this.wsEncoder?.state !== 'closed') this.wsEncoder?.close(); } catch {} this.wsEncoder = null;
