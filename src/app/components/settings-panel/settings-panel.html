@@ -233,6 +233,61 @@
       </div>
     </mat-tab>
 
+    <!-- ============ Cloudlog Gate tab ============ -->
+    <mat-tab label="Cloudlog Gate">
+      <div class="tab-body">
+        <div class="settings-grid">
+          <div class="setting-field toggle-row">
+            <mat-checkbox [(ngModel)]="appSettings.cloudlog_enabled">Enable Cloudlog Sync</mat-checkbox>
+          </div>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+            <mat-label>Cloudlog URL</mat-label>
+            <input matInput [(ngModel)]="appSettings.cloudlog_url"
+                   placeholder="https://cloudlog.example.com"
+                   [disabled]="!appSettings.cloudlog_enabled">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+            <mat-label>API Key</mat-label>
+            <input matInput type="password" [(ngModel)]="appSettings.cloudlog_api_key"
+                   placeholder="Your Cloudlog API Key"
+                   [disabled]="!appSettings.cloudlog_enabled">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+            <mat-label>Station Profile</mat-label>
+            <mat-select [(value)]="appSettings.cloudlog_station_id"
+                        [disabled]="!appSettings.cloudlog_enabled || cloudlogStations.length === 0">
+              <mat-option value="">None</mat-option>
+              @for (st of cloudlogStations; track st.station_id) {
+                <mat-option [value]="st.station_id">{{ st.station_callsign }} - {{ st.station_profile_name }} (#{{ st.station_id }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          @if (cloudlogStations.length === 0) {
+            <p class="always-hint">Click "Test Connection" to load station profiles</p>
+          }
+        </div>
+
+        @if (cloudlogTestResult) {
+          <p class="cloudlog-test-result" [class.success]="cloudlogTestResult === 'success'" [class.error]="cloudlogTestResult === 'error'">
+            {{ cloudlogTestMessage }}
+          </p>
+        }
+
+        <div class="tab-actions">
+          <button mat-stroked-button (click)="testCloudlog()"
+                  [disabled]="testingCloudlog || !appSettings.cloudlog_url || !appSettings.cloudlog_api_key">
+            <mat-icon>wifi_tethering</mat-icon> Test Connection
+          </button>
+          <button mat-flat-button (click)="saveAppSettings()" [disabled]="savingAppSettings">
+            <mat-icon>save</mat-icon> Save Settings
+          </button>
+        </div>
+      </div>
+    </mat-tab>
+
   </mat-tab-group>
 </mat-dialog-content>
 

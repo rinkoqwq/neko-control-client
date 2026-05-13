@@ -67,8 +67,16 @@ export class SettingsPanelComponent implements OnInit {
     turn_pass: '',
     quick_poll_ms: 1000,
     slow_poll_ms: 5000,
+    cloudlog_enabled: false,
+    cloudlog_url: '',
+    cloudlog_api_key: '',
+    cloudlog_station_id: '',
   };
   savingAppSettings = false;
+  testingCloudlog = false;
+  cloudlogTestResult: 'success' | 'error' | null = null;
+  cloudlogTestMessage = '';
+  cloudlogStations: { station_id: string; station_profile_name: string; station_callsign: string }[] = [];
 
   readonly sampleRates = [8000, 12000, 16000, 24000, 44100, 48000];
   readonly commonBaudRates = [4800, 9600, 19200, 38400, 57600, 115200];
@@ -308,6 +316,64 @@ export class SettingsPanelComponent implements OnInit {
       this.log.addLog('[Settings] Save failed', 'error');
     }
     this.savingAppSettings = false;
+    this.cdr.markForCheck();
+  }
+
+  // --- Cloudlog ---
+
+  async testCloudlog() {
+    this.testingCloudlog = true;
+    this.cloudlogTestResult = null;
+    this.cloudlogTestMessage = '';
+    this.cdr.markForCheck();
+    try {
+      const res = await fetch('/api/cloudlog/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: this.appSettings.cloudlog_url,
+          api_key: this.appSettings.cloudlog_api_key,
+          station_id: this.appSettings.cloudlog_station_id,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        this.cloudlogTestResult = 'success';
+        this.cloudlogTestMessage = data.message || 'OK';
+        this.log.addLog('[Cloudlog] Test passed', 'success');
+        await this.fetchCloudlogStations();
+      } else {
+        this.cloudlogTestResult = 'error';
+        this.cloudlogTestMessage = data.error || 'Failed';
+        this.log.addLog('[Cloudlog] Test failed: ' + (data.error || 'unknown'), 'error');
+      }
+    } catch (e: any) {
+      this.cloudlogTestResult = 'error';
+      this.cloudlogTestMessage = e.message || 'Connection error';
+      this.log.addLog('[Cloudlog] Test error: ' + e.message, 'error');
+    }
+    this.testingCloudlog = false;
+    this.cdr.markForCheck();
+  }
+
+  async fetchCloudlogStations() {
+    try {
+      const res = await fetch('/api/cloudlog/stations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: this.appSettings.cloudlog_url,
+          api_key: this.appSettings.cloudlog_api_key,
+        }),
+      });
+      if (res.ok) {
+        this.cloudlogStations = await res.json();
+      } else {
+        this.cloudlogStations = [];
+      }
+    } catch {
+      this.cloudlogStations = [];
+    }
     this.cdr.markForCheck();
   }
 }

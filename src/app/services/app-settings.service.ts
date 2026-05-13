@@ -10,6 +10,10 @@ export interface AppSettings {
   turn_pass: string;
   quick_poll_ms: number;
   slow_poll_ms: number;
+  cloudlog_enabled: boolean;
+  cloudlog_url: string;
+  cloudlog_api_key: string;
+  cloudlog_station_id: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -23,6 +27,10 @@ export class AppSettingsService {
     turn_pass: '',
     quick_poll_ms: 1000,
     slow_poll_ms: 5000,
+    cloudlog_enabled: false,
+    cloudlog_url: '',
+    cloudlog_api_key: '',
+    cloudlog_station_id: '',
   });
 
   async load() {

@@ -101,6 +101,23 @@
   margin-top: 4px;
 }
 
+.cloudlog-test-result {
+  font-size: 0.8rem;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: 4px;
+
+  &.success {
+    color: var(--mat-sys-on-tertiary-container, #1b5e20);
+    background: var(--mat-sys-tertiary-container, #e8f5e9);
+  }
+
+  &.error {
+    color: var(--mat-sys-on-error-container, #b71c1c);
+    background: var(--mat-sys-error-container, #ffebee);
+  }
+}
+
 @media (max-width: 480px) {
   .settings-grid {
     grid-template-columns: 1fr;
