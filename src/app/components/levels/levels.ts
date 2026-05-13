@@ -117,6 +117,7 @@ export class LevelsComponent {
 
   onSliderChange(level: SliderLevel, sliderValue: number) {
     const v = level.percent ? sliderValue / 100 : Math.round(sliderValue);
+    this.rig.levels$.next({ ...this.rig.levels$.value, [level.key]: v });
     this.rig.setLevel(level.key, v);
   }
 

@@ -21,6 +21,7 @@ export class FunctionsComponent {
   }
 
   onToggle(name: string, checked: boolean) {
+    this.rig.functions$.next({ ...this.rig.functions$.value, [name]: checked });
     this.rig.setFunc(name, checked);
   }
 }
