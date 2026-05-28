@@ -18,6 +18,8 @@ export interface PlaybackState {
 
 @Injectable({ providedIn: 'root' })
 export class RecordingService {
+  static readonly MAX_DURATION_SEC = 20;
+
   readonly recordings$ = new BehaviorSubject<RecordingInfo[]>([]);
   readonly playbackState$ = new BehaviorSubject<PlaybackState>({ state: 'stopped', id: 0, name: '' });
 
@@ -99,6 +101,9 @@ export class RecordingService {
     try {
       const arrayBuf = await file.arrayBuffer();
       const decoded = await audioCtx.decodeAudioData(arrayBuf);
+      if (decoded.duration > RecordingService.MAX_DURATION_SEC) {
+        throw new Error(`Recording too long: ${decoded.duration.toFixed(1)}s (max ${RecordingService.MAX_DURATION_SEC}s)`);
+      }
       const samples = decoded.getChannelData(0);
       const pcm = new Int16Array(samples.length);
       for (let i = 0; i < samples.length; i++) {
@@ -115,6 +120,9 @@ export class RecordingService {
     try {
       const arrayBuf = await blob.arrayBuffer();
       const decoded = await audioCtx.decodeAudioData(arrayBuf);
+      if (decoded.duration > RecordingService.MAX_DURATION_SEC) {
+        throw new Error(`Recording too long: ${decoded.duration.toFixed(1)}s (max ${RecordingService.MAX_DURATION_SEC}s)`);
+      }
       const samples = decoded.getChannelData(0);
       const pcm = new Int16Array(samples.length);
       for (let i = 0; i < samples.length; i++) {

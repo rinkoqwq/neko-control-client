@@ -87,6 +87,7 @@ export class SettingsPanelComponent implements OnInit {
   uploadingRecording = false;
   private mediaRecorder: MediaRecorder | null = null;
   private recordedChunks: Blob[] = [];
+  private recordingTimer: any = null;
   private previewAudio: HTMLAudioElement | null = null;
   previewingId: number | null = null;
   renamingId: number | null = null;
@@ -451,6 +452,7 @@ export class SettingsPanelComponent implements OnInit {
 
       this.mediaRecorder.start();
       this.isRecording = true;
+      this.recordingTimer = setTimeout(() => this.stopRecording(), RecordingService.MAX_DURATION_SEC * 1000);
       this.cdr.markForCheck();
     } catch (e: any) {
       this.log.addLog(`[Recording] Mic access denied: ${e.message}`, 'error');
@@ -458,6 +460,10 @@ export class SettingsPanelComponent implements OnInit {
   }
 
   stopRecording() {
+    if (this.recordingTimer) {
+      clearTimeout(this.recordingTimer);
+      this.recordingTimer = null;
+    }
     if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
       this.mediaRecorder.stop();
     }
