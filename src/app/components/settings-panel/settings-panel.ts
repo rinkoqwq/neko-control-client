@@ -11,10 +11,12 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { SettingsService, RigInfo } from '../../services/settings.service';
 import { RigService } from '../../services/rig.service';
 import { RigProfileService, RigProfile } from '../../services/rig-profile.service';
 import { AppSettingsService, AppSettings } from '../../services/app-settings.service';
+import { RecordingService, RecordingInfo } from '../../services/recording.service';
 import { LogService } from '../../services/log.service';
 
 interface EditableButton {
@@ -31,7 +33,7 @@ const ALWAYS_READ_LEVELS = ['STRENGTH', 'SWR', 'ALC'];
     AsyncPipe, FormsModule,
     MatButtonModule, MatIconModule, MatDialogModule,
     MatFormFieldModule, MatSelectModule, MatInputModule,
-    MatAutocompleteModule, MatCheckboxModule, MatTabsModule, MatTooltipModule,
+    MatAutocompleteModule, MatCheckboxModule, MatTabsModule, MatTooltipModule, MatProgressBarModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-panel.html',
@@ -78,6 +80,18 @@ export class SettingsPanelComponent implements OnInit {
   cloudlogTestMessage = '';
   cloudlogStations: { station_id: string; station_profile_name: string; station_callsign: string }[] = [];
 
+  // Recording state
+  recordings: RecordingInfo[] = [];
+  recordingName = '';
+  isRecording = false;
+  uploadingRecording = false;
+  private mediaRecorder: MediaRecorder | null = null;
+  private recordedChunks: Blob[] = [];
+  private previewAudio: HTMLAudioElement | null = null;
+  previewingId: number | null = null;
+  renamingId: number | null = null;
+  renamingName = '';
+
   readonly sampleRates = [8000, 12000, 16000, 24000, 44100, 48000];
   readonly commonBaudRates = [4800, 9600, 19200, 38400, 57600, 115200];
 
@@ -86,6 +100,7 @@ export class SettingsPanelComponent implements OnInit {
     public rig: RigService,
     public profileService: RigProfileService,
     public appSettingsService: AppSettingsService,
+    public recordingService: RecordingService,
     private log: LogService,
     private cdr: ChangeDetectorRef,
     private dialogRef: MatDialogRef<SettingsPanelComponent>,
@@ -98,6 +113,7 @@ export class SettingsPanelComponent implements OnInit {
       this.settings.loadSerialPorts(),
       this.profileService.loadProfiles(),
       this.appSettingsService.load().then(s => this.appSettings = { ...s }),
+      this.recordingService.loadRecordings(),
     ]);
 
     // Auto-expand current active profile
@@ -375,5 +391,139 @@ export class SettingsPanelComponent implements OnInit {
       this.cloudlogStations = [];
     }
     this.cdr.markForCheck();
+  }
+
+  // --- Recording management ---
+
+  async uploadRecordingFile(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const name = this.recordingName.trim() || file.name.replace(/\.[^.]+$/, '');
+    this.uploadingRecording = true;
+    this.cdr.markForCheck();
+
+    try {
+      const wavBlob = await this.recordingService.audioFileToWAV(file);
+      await this.recordingService.upload(name, wavBlob);
+      this.recordingName = '';
+      this.log.addLog(`[Recording] Uploaded "${name}"`, 'success');
+    } catch (e: any) {
+      this.log.addLog(`[Recording] Upload failed: ${e.message}`, 'error');
+    }
+
+    this.uploadingRecording = false;
+    input.value = '';
+    this.cdr.markForCheck();
+  }
+
+  async startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.recordedChunks = [];
+      this.mediaRecorder = new MediaRecorder(stream);
+
+      this.mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) this.recordedChunks.push(e.data);
+      };
+
+      this.mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(this.recordedChunks, { type: 'audio/webm' });
+        const name = this.recordingName.trim() || `recording_${Date.now()}`;
+
+        this.uploadingRecording = true;
+        this.cdr.markForCheck();
+
+        try {
+          const wavBlob = await this.recordingService.blobToWAV(blob);
+          await this.recordingService.upload(name, wavBlob);
+          this.recordingName = '';
+          this.log.addLog(`[Recording] Saved "${name}"`, 'success');
+        } catch (e: any) {
+          this.log.addLog(`[Recording] Save failed: ${e.message}`, 'error');
+        }
+
+        this.uploadingRecording = false;
+        this.cdr.markForCheck();
+      };
+
+      this.mediaRecorder.start();
+      this.isRecording = true;
+      this.cdr.markForCheck();
+    } catch (e: any) {
+      this.log.addLog(`[Recording] Mic access denied: ${e.message}`, 'error');
+    }
+  }
+
+  stopRecording() {
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      this.mediaRecorder.stop();
+    }
+    this.isRecording = false;
+    this.cdr.markForCheck();
+  }
+
+  async deleteRecording(id: number) {
+    try {
+      await this.recordingService.deleteRecording(id);
+      this.log.addLog('[Recording] Deleted', 'success');
+      this.cdr.markForCheck();
+    } catch (e: any) {
+      this.log.addLog(`[Recording] Delete failed: ${e.message}`, 'error');
+    }
+  }
+
+  previewRecording(id: number) {
+    if (this.previewingId === id && this.previewAudio) {
+      this.previewAudio.pause();
+      this.previewAudio = null;
+      this.previewingId = null;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (this.previewAudio) {
+      this.previewAudio.pause();
+    }
+
+    this.previewAudio = new Audio(this.recordingService.audioUrl(id));
+    this.previewingId = id;
+    this.previewAudio.onended = () => {
+      this.previewingId = null;
+      this.cdr.markForCheck();
+    };
+    this.previewAudio.play();
+    this.cdr.markForCheck();
+  }
+
+  startRename(rec: RecordingInfo) {
+    this.renamingId = rec.id;
+    this.renamingName = rec.name;
+  }
+
+  cancelRename() {
+    this.renamingId = null;
+    this.renamingName = '';
+    this.cdr.markForCheck();
+  }
+
+  async confirmRename() {
+    if (!this.renamingId || !this.renamingName.trim()) return;
+    try {
+      await this.recordingService.rename(this.renamingId, this.renamingName.trim());
+      this.log.addLog('[Recording] Renamed', 'success');
+    } catch (e: any) {
+      this.log.addLog(`[Recording] Rename failed: ${e.message}`, 'error');
+    }
+    this.renamingId = null;
+    this.renamingName = '';
+    this.cdr.markForCheck();
+  }
+
+  formatDuration(ms: number): string {
+    const s = ms / 1000;
+    return s >= 60 ? `${Math.floor(s / 60)}m ${(s % 60).toFixed(0)}s` : `${s.toFixed(1)}s`;
   }
 }

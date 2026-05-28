@@ -1,6 +1,7 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { LogService } from './log.service';
+import { RecordingService } from './recording.service';
 
 export interface RigFunctionState {
   [name: string]: boolean;
@@ -52,6 +53,8 @@ export class RigService implements OnDestroy {
   private static readonly AGC_LABELS = ['OFF', 'SUPERFAST', 'FAST', 'SLOW', 'USER', 'MEDIUM', 'AUTO'];
   static readonly PERCENT_LEVELS = ['AF', 'RF', 'SQL', 'APF', 'NR', 'NB', 'RFPOWER'];
 
+  private recordingService = inject(RecordingService);
+
   constructor(private log: LogService) {
     this.connect();
   }
@@ -77,6 +80,10 @@ export class RigService implements OnDestroy {
       let data: any;
       try { data = JSON.parse(event.data); } catch { return; }
       if (data.type === 'error') { this.log.addLog('[Rig] Error: ' + data.message, 'error'); return; }
+      if (data.type === 'playback') {
+        this.recordingService.playbackState$.next({ state: data.state, id: data.id, name: data.name });
+        return;
+      }
       if (data.type === 'caps') {
         this.allFuncCaps$.next(data.allFuncs || []);
         this.allLevelCaps$.next(data.allLevels || []);

@@ -288,6 +288,67 @@
       </div>
     </mat-tab>
 
+    <!-- ============ Recordings tab ============ -->
+    <mat-tab label="Recordings">
+      <div class="tab-body">
+        <div class="recording-list">
+          @for (rec of recordingService.recordings$ | async; track rec.id) {
+            <div class="recording-row">
+              @if (renamingId === rec.id) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="rename-field">
+                  <input matInput [(ngModel)]="renamingName" (keydown.enter)="confirmRename()" (keydown.escape)="cancelRename()">
+                </mat-form-field>
+                <button mat-icon-button (click)="confirmRename()" matTooltip="Save">
+                  <mat-icon>check</mat-icon>
+                </button>
+                <button mat-icon-button (click)="cancelRename()" matTooltip="Cancel">
+                  <mat-icon>close</mat-icon>
+                </button>
+              } @else {
+                <span class="recording-name" (click)="startRename(rec)" matTooltip="Click to rename">{{ rec.name }}</span>
+                <span class="recording-duration">{{ formatDuration(rec.duration_ms) }}</span>
+                <button mat-icon-button (click)="previewRecording(rec.id)" matTooltip="Preview">
+                  <mat-icon>{{ previewingId === rec.id ? 'stop' : 'play_arrow' }}</mat-icon>
+                </button>
+                <button mat-icon-button (click)="deleteRecording(rec.id)" matTooltip="Delete">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+            </div>
+          }
+          @if ((recordingService.recordings$ | async)?.length === 0) {
+            <p class="empty-hint">No recordings yet</p>
+          }
+        </div>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width recording-name-field">
+          <mat-label>Recording Name</mat-label>
+          <input matInput [(ngModel)]="recordingName" placeholder="e.g. CQ Call">
+        </mat-form-field>
+
+        <div class="tab-actions">
+          @if (isRecording) {
+            <button mat-flat-button color="warn" (click)="stopRecording()">
+              <mat-icon>stop</mat-icon> Stop Recording
+            </button>
+          } @else {
+            <button mat-stroked-button (click)="startRecording()" [disabled]="uploadingRecording">
+              <mat-icon>mic</mat-icon> Record
+            </button>
+          }
+
+          <button mat-stroked-button (click)="fileInput.click()" [disabled]="isRecording || uploadingRecording">
+            <mat-icon>upload_file</mat-icon> Upload File
+          </button>
+          <input #fileInput type="file" accept="audio/*" hidden (change)="uploadRecordingFile($event)">
+        </div>
+
+        @if (uploadingRecording) {
+          <mat-progress-bar mode="indeterminate" class="upload-progress"></mat-progress-bar>
+        }
+      </div>
+    </mat-tab>
+
   </mat-tab-group>
 </mat-dialog-content>
 

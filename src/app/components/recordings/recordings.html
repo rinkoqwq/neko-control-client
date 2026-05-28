@@ -1,0 +1,38 @@
+<mat-expansion-panel expanded>
+  <mat-expansion-panel-header>
+    <mat-panel-title>Recordings</mat-panel-title>
+  </mat-expansion-panel-header>
+
+  @if ((recordingService.recordings$ | async)?.length) {
+    <div class="btn-grid">
+      @for (rec of recordingService.recordings$ | async; track rec.id) {
+        <button mat-flat-button
+                class="rec-btn"
+                [class.active]="playing && playingId === rec.id"
+                [disabled]="playing && playingId !== rec.id"
+                (click)="onPlay(rec)">
+          {{ rec.name }}
+        </button>
+      }
+    </div>
+  } @else {
+    <p class="empty-hint">No recordings. Add via Settings.</p>
+  }
+
+  <div class="footer-row">
+    <span class="playback-name">{{ playing ? playingName : '--' }}</span>
+    <mat-progress-bar class="playback-progress"
+                      [mode]="playing && playDurationMs <= 0 ? 'indeterminate' : 'determinate'"
+                      [value]="progress">
+    </mat-progress-bar>
+    <span class="playback-time">{{ formatTime(elapsedMs) }} / {{ formatTime(playDurationMs) }}</span>
+    @if (playing) {
+      <button mat-icon-button class="stop-btn" (click)="onStop()" matTooltip="Stop">
+        <mat-icon>stop</mat-icon>
+      </button>
+    }
+    <button mat-icon-button (click)="openSettings()" matTooltip="Recording Settings">
+      <mat-icon>settings</mat-icon>
+    </button>
+  </div>
+</mat-expansion-panel>

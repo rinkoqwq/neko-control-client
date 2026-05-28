@@ -123,3 +123,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+// --- Recording tab ---
+
+.recording-list {
+  margin-bottom: 12px;
+}
+
+.recording-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #e0e0e0);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.recording-name {
+  flex: 1;
+  font-size: 0.875rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 2px 4px;
+
+  &:hover {
+    background: var(--mat-sys-surface-variant, #f5f5f5);
+  }
+}
+
+.rename-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.recording-duration {
+  font-size: 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
+.recording-name-field {
+  margin-top: 8px;
+}
+
+.upload-progress {
+  margin-top: 8px;
+}
