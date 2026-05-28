@@ -144,7 +144,7 @@
 
 .recording-name {
   flex: 1;
-  font-size: 0.875rem;
+  font-size: 16px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -169,10 +169,66 @@
   white-space: nowrap;
 }
 
-.recording-name-field {
-  margin-top: 8px;
+.pending-upload {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.drop-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 16px;
+  border: 2px dashed var(--mat-sys-outline-variant, #ccc);
+  border-radius: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  transition: border-color 0.2s, background 0.2s;
+
+  &.drag-over {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container, #e3f2fd);
+  }
+
+  &.recording-zone {
+    flex-direction: column;
+    gap: 4px;
+    border-color: var(--mat-sys-primary);
+  }
+}
+
+.drop-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.drop-text {
+  font-size: 0.8rem;
 }
 
 .upload-progress {
   margin-top: 8px;
+}
+
+.recording-progress {
+  width: 100%;
+}
+
+.recording-time {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.recording-error {
+  font-size: 0.8rem;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: 4px;
+  color: var(--mat-sys-on-error-container, #b71c1c);
+  background: var(--mat-sys-error-container, #ffebee);
 }

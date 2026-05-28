@@ -84,12 +84,19 @@ export class SettingsPanelComponent implements OnInit {
   recordings: RecordingInfo[] = [];
   recordingName = '';
   isRecording = false;
+  recordingProgress = 0;
+  recordingElapsedMs = 0;
   uploadingRecording = false;
+  pendingWavBlob: Blob | null = null; // WAV ready to be named and uploaded
+  recordingError = '';
   private mediaRecorder: MediaRecorder | null = null;
   private recordedChunks: Blob[] = [];
   private recordingTimer: any = null;
+  private recordingStartTime = 0;
+  private recordingAnimFrame: number | null = null;
   private previewAudio: HTMLAudioElement | null = null;
   previewingId: number | null = null;
+  isDragOver = false;
   renamingId: number | null = null;
   renamingName = '';
 
@@ -396,30 +403,66 @@ export class SettingsPanelComponent implements OnInit {
 
   // --- Recording management ---
 
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = true;
+    this.cdr.markForCheck();
+  }
+
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+    this.cdr.markForCheck();
+  }
+
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+    this.cdr.markForCheck();
+
+    const file = event.dataTransfer?.files?.[0];
+    if (!file || !file.type.startsWith('audio/')) {
+      this.recordingError = 'Please drop an audio file';
+      this.cdr.markForCheck();
+      return;
+    }
+    this.handleFile(file);
+  }
+
   async uploadRecordingFile(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
+    this.handleFile(file);
+  }
 
-    const name = this.recordingName.trim() || file.name.replace(/\.[^.]+$/, '');
+  private async handleFile(file: File) {
+    if (this.uploadingRecording || this.pendingWavBlob || this.isRecording) return;
+
+    this.recordingError = '';
     this.uploadingRecording = true;
     this.cdr.markForCheck();
 
     try {
       const wavBlob = await this.recordingService.audioFileToWAV(file);
-      await this.recordingService.upload(name, wavBlob);
-      this.recordingName = '';
-      this.log.addLog(`[Recording] Uploaded "${name}"`, 'success');
+      // Show naming UI with filename as default
+      this.pendingWavBlob = wavBlob;
+      this.recordingName = file.name.replace(/\.[^.]+$/, '');
     } catch (e: any) {
-      this.log.addLog(`[Recording] Upload failed: ${e.message}`, 'error');
+      this.recordingError = e.message;
+      this.log.addLog(`[Recording] Convert failed: ${e.message}`, 'error');
     }
 
     this.uploadingRecording = false;
-    input.value = '';
     this.cdr.markForCheck();
   }
 
   async startRecording() {
+    this.recordingError = '';
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       this.recordedChunks = [];
@@ -432,18 +475,17 @@ export class SettingsPanelComponent implements OnInit {
       this.mediaRecorder.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
         const blob = new Blob(this.recordedChunks, { type: 'audio/webm' });
-        const name = this.recordingName.trim() || `recording_${Date.now()}`;
 
         this.uploadingRecording = true;
         this.cdr.markForCheck();
 
         try {
           const wavBlob = await this.recordingService.blobToWAV(blob);
-          await this.recordingService.upload(name, wavBlob);
+          // Show naming UI
+          this.pendingWavBlob = wavBlob;
           this.recordingName = '';
-          this.log.addLog(`[Recording] Saved "${name}"`, 'success');
         } catch (e: any) {
-          this.log.addLog(`[Recording] Save failed: ${e.message}`, 'error');
+          this.log.addLog(`[Recording] Convert failed: ${e.message}`, 'error');
         }
 
         this.uploadingRecording = false;
@@ -452,6 +494,9 @@ export class SettingsPanelComponent implements OnInit {
 
       this.mediaRecorder.start();
       this.isRecording = true;
+      this.recordingProgress = 0;
+      this.recordingStartTime = performance.now();
+      this.startRecordingProgress();
       this.recordingTimer = setTimeout(() => this.stopRecording(), RecordingService.MAX_DURATION_SEC * 1000);
       this.cdr.markForCheck();
     } catch (e: any) {
@@ -464,11 +509,60 @@ export class SettingsPanelComponent implements OnInit {
       clearTimeout(this.recordingTimer);
       this.recordingTimer = null;
     }
+    this.stopRecordingProgress();
     if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
       this.mediaRecorder.stop();
     }
     this.isRecording = false;
     this.cdr.markForCheck();
+  }
+
+  async confirmUpload() {
+    if (!this.pendingWavBlob) return;
+    const name = this.recordingName.trim() || `recording_${Date.now()}`;
+    this.uploadingRecording = true;
+    this.cdr.markForCheck();
+
+    try {
+      await this.recordingService.upload(name, this.pendingWavBlob);
+      this.log.addLog(`[Recording] Saved "${name}"`, 'success');
+    } catch (e: any) {
+      this.log.addLog(`[Recording] Upload failed: ${e.message}`, 'error');
+    }
+
+    this.pendingWavBlob = null;
+    this.recordingName = '';
+    this.uploadingRecording = false;
+    this.cdr.markForCheck();
+  }
+
+  cancelUpload() {
+    this.pendingWavBlob = null;
+    this.recordingName = '';
+    this.cdr.markForCheck();
+  }
+
+  private startRecordingProgress() {
+    const maxMs = RecordingService.MAX_DURATION_SEC * 1000;
+    const tick = () => {
+      const elapsed = performance.now() - this.recordingStartTime;
+      this.recordingElapsedMs = Math.min(elapsed, maxMs);
+      this.recordingProgress = Math.min(100, (elapsed / maxMs) * 100);
+      this.cdr.markForCheck();
+      if (this.isRecording && this.recordingProgress < 100) {
+        this.recordingAnimFrame = requestAnimationFrame(tick);
+      }
+    };
+    this.recordingAnimFrame = requestAnimationFrame(tick);
+  }
+
+  private stopRecordingProgress() {
+    if (this.recordingAnimFrame !== null) {
+      cancelAnimationFrame(this.recordingAnimFrame);
+      this.recordingAnimFrame = null;
+    }
+    this.recordingProgress = 0;
+    this.recordingElapsedMs = 0;
   }
 
   async deleteRecording(id: number) {
@@ -531,5 +625,12 @@ export class SettingsPanelComponent implements OnInit {
   formatDuration(ms: number): string {
     const s = ms / 1000;
     return s >= 60 ? `${Math.floor(s / 60)}m ${(s % 60).toFixed(0)}s` : `${s.toFixed(1)}s`;
+  }
+
+  formatTime(ms: number): string {
+    const totalSec = Math.floor(ms / 1000);
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    return `${min}:${sec.toString().padStart(2, '0')}`;
   }
 }

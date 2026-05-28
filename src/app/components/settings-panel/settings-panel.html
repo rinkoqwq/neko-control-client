@@ -321,27 +321,54 @@
           }
         </div>
 
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width recording-name-field">
-          <mat-label>Recording Name</mat-label>
-          <input matInput [(ngModel)]="recordingName" placeholder="e.g. CQ Call">
-        </mat-form-field>
+        @if (pendingWavBlob) {
+          <div class="pending-upload">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="rename-field">
+              <mat-label>Name this recording</mat-label>
+              <input matInput [(ngModel)]="recordingName" (keydown.enter)="confirmUpload()" placeholder="e.g. CQ Call">
+            </mat-form-field>
+            <button mat-icon-button (click)="confirmUpload()" matTooltip="Save" [disabled]="uploadingRecording">
+              <mat-icon>check</mat-icon>
+            </button>
+            <button mat-icon-button (click)="cancelUpload()" matTooltip="Discard">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+
+        @if (isRecording) {
+          <div class="drop-zone recording-zone">
+            <mat-progress-bar class="recording-progress" mode="determinate" [value]="recordingProgress"></mat-progress-bar>
+            <span class="recording-time">{{ formatTime(recordingElapsedMs) }} / {{ formatTime(20000) }}</span>
+          </div>
+        } @else {
+          <div class="drop-zone" [class.drag-over]="isDragOver"
+               (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+            <mat-icon class="drop-icon">upload_file</mat-icon>
+            <span class="drop-text">Drop audio file here</span>
+          </div>
+        }
 
         <div class="tab-actions">
           @if (isRecording) {
             <button mat-flat-button color="warn" (click)="stopRecording()">
-              <mat-icon>stop</mat-icon> Stop Recording
+              <mat-icon>stop</mat-icon> Stop
             </button>
           } @else {
-            <button mat-stroked-button (click)="startRecording()" [disabled]="uploadingRecording">
+            <button mat-stroked-button (click)="startRecording()" [disabled]="uploadingRecording || pendingWavBlob">
               <mat-icon>mic</mat-icon> Record
             </button>
           }
 
-          <button mat-stroked-button (click)="fileInput.click()" [disabled]="isRecording || uploadingRecording">
+          <button mat-stroked-button (click)="fileInput.click()" [disabled]="isRecording || uploadingRecording || pendingWavBlob">
             <mat-icon>upload_file</mat-icon> Upload File
           </button>
           <input #fileInput type="file" accept="audio/*" hidden (change)="uploadRecordingFile($event)">
         </div>
+
+        @if (recordingError) {
+          <p class="recording-error">{{ recordingError }}</p>
+        }
 
         @if (uploadingRecording) {
           <mat-progress-bar mode="indeterminate" class="upload-progress"></mat-progress-bar>
