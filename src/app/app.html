@@ -24,12 +24,15 @@
 <div class="app-root">
   <app-status-bar />
   <app-frequency />
-  <app-functions />
-  <app-custom-buttons />
-  <app-recordings />
-  <app-levels />
-  <app-audio-panel />
-  <app-log-panel />
+
+  <div class="panels" cdkDropList (cdkDropListDropped)="onPanelDrop($event)">
+    @for (panel of panels; track panel.id) {
+      <div class="panel-wrapper" cdkDrag>
+        <mat-icon cdkDragHandle class="drag-handle">drag_indicator</mat-icon>
+        <ng-container [ngComponentOutlet]="panel.component" />
+      </div>
+    }
+  </div>
 </div>
 
 <audio id="remoteAudio" autoplay></audio>

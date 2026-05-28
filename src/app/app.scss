@@ -40,3 +40,54 @@
   width: 18px;
   height: 18px;
 }
+
+// --- Draggable panels ---
+
+.panels {
+  width: 100%;
+}
+
+.panel-wrapper {
+  display: flex;
+  align-items: flex-start;
+}
+
+.drag-handle {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  margin-top: 12px;
+  margin-left: 4px;
+  margin-right: -22px;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--mat-sys-on-surface-variant, #666);
+  opacity: 0.4;
+  cursor: grab;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cdk-drag-preview {
+  box-sizing: border-box;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  opacity: 0.9;
+  background: var(--mat-sys-surface, #fff);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.cdk-drag-animating {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}

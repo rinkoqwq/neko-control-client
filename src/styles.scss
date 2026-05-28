@@ -130,3 +130,16 @@ mat-expansion-panel.mat-expansion-panel {
   .app-root { padding: 12px 8px; }
   .card { padding: 14px; }
 }
+
+// Draggable panels: dynamic components via ngComponentOutlet need
+// global styles because Angular's emulated encapsulation doesn't
+// reach them from the host component's stylesheet.
+.panel-wrapper > :not(.drag-handle) {
+  flex: 1;
+  min-width: 0;
+}
+
+// Make room for the overlapping drag handle inside panel headers
+.panel-wrapper .mat-expansion-panel-header {
+  padding-left: 32px;
+}
