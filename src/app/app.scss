@@ -45,6 +45,17 @@
 
 .panels {
   width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+
+  &.two-columns {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}
+
+.panel-column {
+  min-height: 50px;
 }
 
 .panel-wrapper {
@@ -90,4 +101,10 @@
 
 .cdk-drag-animating {
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (max-width: 768px) {
+  .panels.two-columns {
+    grid-template-columns: 1fr;
+  }
 }

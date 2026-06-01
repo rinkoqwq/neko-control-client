@@ -86,6 +86,10 @@ html:not([class*="theme-"]) body {
   max-width: 720px;
   width: 100%;
   padding: 20px 16px;
+
+  &.two-columns-root {
+    max-width: 1448px;
+  }
 }
 
 .card {

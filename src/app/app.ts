@@ -1,10 +1,11 @@
-import { Component, HostListener, Type } from '@angular/core';
+import { Component, HostListener, Type, ViewChild } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
-import { CdkDropList, CdkDrag, CdkDragHandle, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDropList, CdkDrag, CdkDragHandle, CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { StatusBarComponent } from './components/status-bar/status-bar';
 import { FrequencyComponent } from './components/frequency/frequency';
@@ -23,6 +24,12 @@ interface PanelEntry {
   component: Type<any>;
 }
 
+interface LayoutState {
+  columns: 1 | 2;
+  left: string[];
+  right: string[];
+}
+
 const DEFAULT_PANELS: PanelEntry[] = [
   { id: 'functions', component: FunctionsComponent },
   { id: 'custom-buttons', component: CustomButtonsComponent },
@@ -32,7 +39,8 @@ const DEFAULT_PANELS: PanelEntry[] = [
   { id: 'log-panel', component: LogPanelComponent },
 ];
 
-const PANEL_ORDER_KEY = 'panel-order';
+const LAYOUT_KEY = 'panel-layout';
+const OLD_ORDER_KEY = 'panel-order';
 
 @Component({
   selector: 'app-root',
@@ -46,6 +54,7 @@ const PANEL_ORDER_KEY = 'panel-order';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    MatTooltipModule,
     StatusBarComponent,
     FrequencyComponent,
   ],
@@ -53,14 +62,18 @@ const PANEL_ORDER_KEY = 'panel-order';
   styleUrl: './app.scss',
 })
 export class App {
-  panels: PanelEntry[] = [];
+  columns: 1 | 2 = 1;
+  leftPanels: PanelEntry[] = [];
+  rightPanels: PanelEntry[] = [];
+
+  @ViewChild('rightList') rightList?: CdkDropList;
 
   constructor(
     private rig: RigService,
     private dialog: MatDialog,
     public theme: ThemeService,
   ) {
-    this.panels = this.loadPanelOrder();
+    this.loadLayout();
   }
 
   setTheme(t: ThemeOption) {
@@ -74,9 +87,26 @@ export class App {
     });
   }
 
-  onPanelDrop(event: CdkDragDrop<PanelEntry[]>) {
-    moveItemInArray(this.panels, event.previousIndex, event.currentIndex);
-    this.savePanelOrder();
+  toggleColumns() {
+    if (this.columns === 1) {
+      this.columns = 2;
+      if (this.rightPanels.length === 0) {
+        const mid = Math.ceil(this.leftPanels.length / 2);
+        this.rightPanels = this.leftPanels.splice(mid);
+      }
+    } else {
+      this.columns = 1;
+    }
+    this.saveLayout();
+  }
+
+  onDrop(event: CdkDragDrop<PanelEntry[]>) {
+    if (event.previousContainer === event.container) {
+      moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
+    } else {
+      transferArrayItem(event.previousContainer.data, event.container.data, event.previousIndex, event.currentIndex);
+    }
+    this.saveLayout();
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -90,32 +120,61 @@ export class App {
     if (e.key === ' ') { e.preventDefault(); this.rig.togglePTT(); }
   }
 
-  private loadPanelOrder(): PanelEntry[] {
+  private loadLayout() {
+    const panelMap = new Map(DEFAULT_PANELS.map(p => [p.id, p]));
+
+    // Migrate from old format
+    const oldOrder = localStorage.getItem(OLD_ORDER_KEY);
+    if (oldOrder) {
+      try {
+        const ids: string[] = JSON.parse(oldOrder);
+        this.leftPanels = this.resolveIds(ids, panelMap);
+        this.rightPanels = [];
+        this.columns = 1;
+        localStorage.removeItem(OLD_ORDER_KEY);
+        this.saveLayout();
+        return;
+      } catch { /* fall through */ }
+    }
+
     try {
-      const saved = localStorage.getItem(PANEL_ORDER_KEY);
-      if (saved) {
-        const ids: string[] = JSON.parse(saved);
-        const map = new Map(DEFAULT_PANELS.map(p => [p.id, p]));
-        const ordered: PanelEntry[] = [];
-        for (const id of ids) {
-          const panel = map.get(id);
-          if (panel) {
-            ordered.push(panel);
-            map.delete(id);
-          }
+      const raw = localStorage.getItem(LAYOUT_KEY);
+      if (raw) {
+        const state: LayoutState = JSON.parse(raw);
+        this.columns = state.columns === 2 ? 2 : 1;
+        this.leftPanels = this.resolveIds(state.left, panelMap);
+        this.rightPanels = this.resolveIds(state.right, panelMap);
+        // Append any new panels not in either list
+        for (const panel of panelMap.values()) {
+          this.leftPanels.push(panel);
         }
-        // Append any panels not in saved order (new panels)
-        for (const panel of map.values()) {
-          ordered.push(panel);
-        }
-        return ordered;
+        return;
       }
-    } catch { /* ignore */ }
-    return [...DEFAULT_PANELS];
+    } catch { /* fall through */ }
+
+    this.leftPanels = [...DEFAULT_PANELS];
+    this.rightPanels = [];
+    this.columns = 1;
   }
 
-  private savePanelOrder() {
-    const ids = this.panels.map(p => p.id);
-    localStorage.setItem(PANEL_ORDER_KEY, JSON.stringify(ids));
+  private resolveIds(ids: string[], remaining: Map<string, PanelEntry>): PanelEntry[] {
+    const result: PanelEntry[] = [];
+    for (const id of ids) {
+      const panel = remaining.get(id);
+      if (panel) {
+        result.push(panel);
+        remaining.delete(id);
+      }
+    }
+    return result;
+  }
+
+  private saveLayout() {
+    const state: LayoutState = {
+      columns: this.columns,
+      left: this.leftPanels.map(p => p.id),
+      right: this.rightPanels.map(p => p.id),
+    };
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(state));
   }
 }

@@ -1,6 +1,9 @@
 <mat-toolbar color="primary" class="top-bar">
   <span class="toolbar-title">Neko Control</span>
   <span class="toolbar-spacer"></span>
+  <button mat-icon-button (click)="toggleColumns()" [matTooltip]="columns === 1 ? 'Two columns' : 'One column'" aria-label="Toggle layout">
+    <mat-icon>{{ columns === 1 ? 'view_column' : 'view_agenda' }}</mat-icon>
+  </button>
   <button mat-icon-button [matMenuTriggerFor]="themeMenu" aria-label="Theme">
     <mat-icon>palette</mat-icon>
   </button>
@@ -21,15 +24,38 @@
   }
 </mat-menu>
 
-<div class="app-root">
+<div class="app-root" [class.two-columns-root]="columns === 2">
   <app-status-bar />
-  <app-frequency />
 
-  <div class="panels" cdkDropList (cdkDropListDropped)="onPanelDrop($event)">
-    @for (panel of panels; track panel.id) {
-      <div class="panel-wrapper" cdkDrag>
-        <mat-icon cdkDragHandle class="drag-handle">drag_indicator</mat-icon>
-        <ng-container [ngComponentOutlet]="panel.component" />
+  <div class="panels" [class.two-columns]="columns === 2">
+    <div class="panel-column">
+      <app-frequency />
+
+      <div cdkDropList #leftList="cdkDropList"
+           [cdkDropListData]="leftPanels"
+           [cdkDropListConnectedTo]="columns === 2 && rightList ? [rightList] : []"
+           (cdkDropListDropped)="onDrop($event)">
+        @for (panel of leftPanels; track panel.id) {
+          <div class="panel-wrapper" cdkDrag>
+            <mat-icon cdkDragHandle class="drag-handle">drag_indicator</mat-icon>
+            <ng-container [ngComponentOutlet]="panel.component" />
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (columns === 2) {
+      <div class="panel-column"
+           cdkDropList #rightList="cdkDropList"
+           [cdkDropListData]="rightPanels"
+           [cdkDropListConnectedTo]="[leftList]"
+           (cdkDropListDropped)="onDrop($event)">
+        @for (panel of rightPanels; track panel.id) {
+          <div class="panel-wrapper" cdkDrag>
+            <mat-icon cdkDragHandle class="drag-handle">drag_indicator</mat-icon>
+            <ng-container [ngComponentOutlet]="panel.component" />
+          </div>
+        }
       </div>
     }
   </div>
