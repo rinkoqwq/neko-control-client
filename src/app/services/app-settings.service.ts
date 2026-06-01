@@ -1,6 +1,12 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
+export interface PanelLayout {
+  columns: 1 | 2;
+  left: string[];
+  right: string[];
+}
+
 export interface AppSettings {
   rigctld_enabled: boolean;
   rigctld_addr: string;
@@ -14,6 +20,7 @@ export interface AppSettings {
   cloudlog_url: string;
   cloudlog_api_key: string;
   cloudlog_station_id: string;
+  panel_layout?: PanelLayout;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -47,5 +54,11 @@ export class AppSettingsService {
       body: JSON.stringify(s),
     });
     this.settings$.next(s);
+  }
+
+  async savePanelLayout(layout: PanelLayout) {
+    const current = this.settings$.value;
+    const updated = { ...current, panel_layout: layout };
+    await this.save(updated);
   }
 }

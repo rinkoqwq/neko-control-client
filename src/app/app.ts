@@ -18,16 +18,11 @@ import { SettingsPanelComponent } from './components/settings-panel/settings-pan
 import { LogPanelComponent } from './components/log-panel/log-panel';
 import { RigService } from './services/rig.service';
 import { ThemeService, ThemeOption } from './services/theme.service';
+import { AppSettingsService, PanelLayout } from './services/app-settings.service';
 
 interface PanelEntry {
   id: string;
   component: Type<any>;
-}
-
-interface LayoutState {
-  columns: 1 | 2;
-  left: string[];
-  right: string[];
 }
 
 const DEFAULT_PANELS: PanelEntry[] = [
@@ -38,9 +33,6 @@ const DEFAULT_PANELS: PanelEntry[] = [
   { id: 'audio-panel', component: AudioPanelComponent },
   { id: 'log-panel', component: LogPanelComponent },
 ];
-
-const LAYOUT_KEY = 'panel-layout';
-const OLD_ORDER_KEY = 'panel-order';
 
 @Component({
   selector: 'app-root',
@@ -63,7 +55,7 @@ const OLD_ORDER_KEY = 'panel-order';
 })
 export class App {
   columns: 1 | 2 = 1;
-  leftPanels: PanelEntry[] = [];
+  leftPanels: PanelEntry[] = [...DEFAULT_PANELS];
   rightPanels: PanelEntry[] = [];
 
   @ViewChild('rightList') rightList?: CdkDropList;
@@ -72,8 +64,13 @@ export class App {
     private rig: RigService,
     private dialog: MatDialog,
     public theme: ThemeService,
+    private appSettings: AppSettingsService,
   ) {
-    this.loadLayout();
+    this.appSettings.load().then(settings => {
+      if (settings.panel_layout) {
+        this.applyLayout(settings.panel_layout);
+      }
+    });
   }
 
   setTheme(t: ThemeOption) {
@@ -120,41 +117,14 @@ export class App {
     if (e.key === ' ') { e.preventDefault(); this.rig.togglePTT(); }
   }
 
-  private loadLayout() {
+  private applyLayout(layout: PanelLayout) {
     const panelMap = new Map(DEFAULT_PANELS.map(p => [p.id, p]));
-
-    // Migrate from old format
-    const oldOrder = localStorage.getItem(OLD_ORDER_KEY);
-    if (oldOrder) {
-      try {
-        const ids: string[] = JSON.parse(oldOrder);
-        this.leftPanels = this.resolveIds(ids, panelMap);
-        this.rightPanels = [];
-        this.columns = 1;
-        localStorage.removeItem(OLD_ORDER_KEY);
-        this.saveLayout();
-        return;
-      } catch { /* fall through */ }
+    this.columns = layout.columns === 2 ? 2 : 1;
+    this.leftPanels = this.resolveIds(layout.left, panelMap);
+    this.rightPanels = this.resolveIds(layout.right, panelMap);
+    for (const panel of panelMap.values()) {
+      this.leftPanels.push(panel);
     }
-
-    try {
-      const raw = localStorage.getItem(LAYOUT_KEY);
-      if (raw) {
-        const state: LayoutState = JSON.parse(raw);
-        this.columns = state.columns === 2 ? 2 : 1;
-        this.leftPanels = this.resolveIds(state.left, panelMap);
-        this.rightPanels = this.resolveIds(state.right, panelMap);
-        // Append any new panels not in either list
-        for (const panel of panelMap.values()) {
-          this.leftPanels.push(panel);
-        }
-        return;
-      }
-    } catch { /* fall through */ }
-
-    this.leftPanels = [...DEFAULT_PANELS];
-    this.rightPanels = [];
-    this.columns = 1;
   }
 
   private resolveIds(ids: string[], remaining: Map<string, PanelEntry>): PanelEntry[] {
@@ -170,11 +140,11 @@ export class App {
   }
 
   private saveLayout() {
-    const state: LayoutState = {
+    const layout: PanelLayout = {
       columns: this.columns,
       left: this.leftPanels.map(p => p.id),
       right: this.rightPanels.map(p => p.id),
     };
-    localStorage.setItem(LAYOUT_KEY, JSON.stringify(state));
+    this.appSettings.savePanelLayout(layout);
   }
 }
