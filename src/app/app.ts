@@ -93,6 +93,8 @@ export class App {
       }
     } else {
       this.columns = 1;
+      this.leftPanels = [...this.leftPanels, ...this.rightPanels];
+      this.rightPanels = [];
     }
     this.saveLayout();
   }
