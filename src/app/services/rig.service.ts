@@ -35,6 +35,17 @@ export class RigService implements OnDestroy {
   private ws: WebSocket | null = null;
   private reconnectTimer: any = null;
 
+  // Frequency anti-bounce / coalescing state
+  private static readonly FREQ_COALESCE_MS = 60;
+  private static readonly FREQ_LOCK_TIMEOUT_MS = 2500;
+  private freqSeq = 0;
+  private ackedFreqSeq = 0;
+  private freqLockUntil = 0;
+  private lastFreqSentAt = 0;
+  private pendingFreqHz: number | null = null;
+  private pendingFreqSeq = 0;
+  private freqSendTimer: ReturnType<typeof setTimeout> | null = null;
+
   readonly status$ = new BehaviorSubject<'connected' | 'connecting' | 'disconnected'>('disconnected');
   readonly frequency$ = new BehaviorSubject<number>(0);
   readonly ptt$ = new BehaviorSubject<boolean>(false);
@@ -61,6 +72,7 @@ export class RigService implements OnDestroy {
 
   ngOnDestroy() {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.resetFreqQueue();
     this.ws?.close();
   }
 
@@ -80,6 +92,17 @@ export class RigService implements OnDestroy {
       let data: any;
       try { data = JSON.parse(event.data); } catch { return; }
       if (data.type === 'error') { this.log.addLog('[Rig] Error: ' + data.message, 'error'); return; }
+      if (data.type === 'ack') {
+        if (data.cmd === 'setFreq' && typeof data.seq === 'number') {
+          if (data.seq > this.ackedFreqSeq) {
+            this.ackedFreqSeq = data.seq;
+          }
+          if (this.ackedFreqSeq >= this.freqSeq && this.pendingFreqHz === null) {
+            this.freqLockUntil = 0;
+          }
+        }
+        return;
+      }
       if (data.type === 'playback') {
         this.recordingService.playbackState$.next({ state: data.state, id: data.id, name: data.name });
         return;
@@ -96,6 +119,7 @@ export class RigService implements OnDestroy {
     };
 
     this.ws.onclose = () => {
+      this.resetFreqQueue();
       this.status$.next('disconnected');
       this.log.addLog('[Rig] Disconnected, retrying in 5s...', 'warn');
       this.scheduleReconnect();
@@ -122,7 +146,9 @@ export class RigService implements OnDestroy {
     for (const item of items) {
       switch (item.param) {
         case 'frequency':
-          this.frequency$.next(item.value);
+          if (!this.isFreqLocked()) {
+            this.frequency$.next(item.value);
+          }
           break;
         case 'ptt':
           this.ptt$.next(item.value !== 0);
@@ -176,16 +202,69 @@ export class RigService implements OnDestroy {
     return `S9+${level}dB`;
   }
 
+  private isFreqLocked(): boolean {
+    if (this.pendingFreqHz !== null) return true;
+    if (this.ackedFreqSeq < this.freqSeq && Date.now() < this.freqLockUntil) {
+      return true;
+    }
+    return false;
+  }
+
+  private resetFreqQueue() {
+    if (this.freqSendTimer) {
+      clearTimeout(this.freqSendTimer);
+      this.freqSendTimer = null;
+    }
+    this.pendingFreqHz = null;
+    this.pendingFreqSeq = 0;
+    this.ackedFreqSeq = this.freqSeq;
+    this.freqLockUntil = 0;
+  }
+
+  private queueFrequencyHz(targetHz: number) {
+    const hz = Math.max(0, Math.round(targetHz));
+    const seq = ++this.freqSeq;
+    this.frequency$.next(hz);
+    this.freqLockUntil = Date.now() + RigService.FREQ_LOCK_TIMEOUT_MS;
+
+    const now = Date.now();
+    const elapsed = now - this.lastFreqSentAt;
+
+    // Leading edge: send immediately if idle; coalesce rapid bursts within FREQ_COALESCE_MS.
+    if (this.freqSendTimer === null && elapsed >= RigService.FREQ_COALESCE_MS) {
+      this.lastFreqSentAt = now;
+      this.send({ type: 'setFreq', value: hz, seq });
+      return;
+    }
+
+    this.pendingFreqHz = hz;
+    this.pendingFreqSeq = seq;
+
+    if (this.freqSendTimer === null) {
+      const wait = Math.max(0, RigService.FREQ_COALESCE_MS - elapsed);
+      this.freqSendTimer = setTimeout(() => {
+        this.freqSendTimer = null;
+        if (this.pendingFreqHz !== null) {
+          const sendHz = this.pendingFreqHz;
+          const sendSeq = this.pendingFreqSeq;
+          this.pendingFreqHz = null;
+          this.pendingFreqSeq = 0;
+          this.lastFreqSentAt = Date.now();
+          this.freqLockUntil = Date.now() + RigService.FREQ_LOCK_TIMEOUT_MS;
+          this.send({ type: 'setFreq', value: sendHz, seq: sendSeq });
+        }
+      }, wait);
+    }
+  }
+
   // --- Commands ---
   setFrequency(mhz: number) {
-    this.send({ type: 'setFreq', value: Math.round(mhz * 1_000_000) });
+    this.queueFrequencyHz(Math.round(mhz * 1_000_000));
   }
 
   adjustFreq(deltaHz: number) {
-    const current = this.frequency$.value / 1_000_000;
-    const newFreq = current + deltaHz / 1_000_000;
-    this.frequency$.next(newFreq * 1_000_000);
-    this.setFrequency(newFreq);
+    const currentHz = Math.round(this.frequency$.value);
+    this.queueFrequencyHz(currentHz + Math.round(deltaHz));
   }
 
   togglePTT() {
