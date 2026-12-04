@@ -80,6 +80,15 @@ export class SettingsPanelComponent implements OnInit {
   cloudlogTestMessage = '';
   cloudlogStations: { station_id: string; station_profile_name: string; station_callsign: string }[] = [];
 
+  tlsStatus: { enabled: boolean; self_signed: boolean; not_after?: string; local_url: string; lan_urls: string[] } | null = null;
+  tlsCertFile: File | null = null;
+  tlsKeyFile: File | null = null;
+  tlsCertName = '';
+  tlsKeyName = '';
+  tlsImporting = false;
+  tlsMessage = '';
+  tlsMessageOk = false;
+
   // Recording state
   recordings: RecordingInfo[] = [];
   recordingName = '';
@@ -122,6 +131,7 @@ export class SettingsPanelComponent implements OnInit {
       this.profileService.loadProfiles(),
       this.appSettingsService.load().then(s => this.appSettings = { ...s }),
       this.recordingService.loadRecordings(),
+      this.loadTls(),
     ]);
 
     // Auto-expand current active profile
@@ -326,6 +336,64 @@ export class SettingsPanelComponent implements OnInit {
 
   removeButton(idx: number) {
     this.customButtons.splice(idx, 1);
+  }
+
+  // --- Remote access ---
+
+  async loadTls() {
+    try {
+      const res = await fetch('/api/tls/status');
+      this.tlsStatus = await res.json();
+    } catch {
+      this.tlsMessage = 'Could not load remote access info';
+      this.tlsMessageOk = false;
+    }
+  }
+
+  async copyText(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      this.tlsMessage = 'Copied';
+      this.tlsMessageOk = true;
+    } catch {
+      this.tlsMessage = 'Copy failed';
+      this.tlsMessageOk = false;
+    }
+    this.cdr.markForCheck();
+  }
+
+  onTlsFile(kind: 'cert' | 'key', event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    if (kind === 'cert') {
+      this.tlsCertFile = file;
+      this.tlsCertName = file?.name ?? '';
+    } else {
+      this.tlsKeyFile = file;
+      this.tlsKeyName = file?.name ?? '';
+    }
+  }
+
+  async importTls() {
+    if (!this.tlsCertFile || !this.tlsKeyFile) return;
+    this.tlsImporting = true;
+    this.tlsMessage = '';
+    this.cdr.markForCheck();
+    try {
+      const body = new FormData();
+      body.append('cert', this.tlsCertFile);
+      body.append('key', this.tlsKeyFile);
+      const res = await fetch('/api/tls/import', { method: 'POST', body });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Import failed');
+      this.tlsStatus = data;
+      this.tlsMessage = 'Certificate imported';
+      this.tlsMessageOk = true;
+    } catch (err: any) {
+      this.tlsMessage = err.message || 'Import failed';
+      this.tlsMessageOk = false;
+    }
+    this.tlsImporting = false;
+    this.cdr.markForCheck();
   }
 
   // --- App settings ---

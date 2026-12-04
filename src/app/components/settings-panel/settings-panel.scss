@@ -72,6 +72,40 @@
   gap: 2px 8px;
 }
 
+.url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.url-label {
+  width: 7.5rem;
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.url-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+  font-size: 0.85rem;
+}
+
+.tls-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.tls-filename {
+  font-size: 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .always-hint {
   font-size: 0.7rem;
   color: var(--mat-sys-on-surface-variant);

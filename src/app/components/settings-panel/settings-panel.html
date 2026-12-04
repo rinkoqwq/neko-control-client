@@ -181,6 +181,48 @@
     <!-- ============ App Settings tab ============ -->
     <mat-tab label="App Settings">
       <div class="tab-body">
+        <h4 class="cap-title">Remote access</h4>
+        @if (tlsStatus) {
+          <div class="url-row">
+            <span class="url-label">This computer</span>
+            <code class="url-text">{{ tlsStatus.local_url }}</code>
+            <button mat-icon-button type="button" (click)="copyText(tlsStatus.local_url)" matTooltip="Copy">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+          </div>
+          @for (url of tlsStatus.lan_urls; track url) {
+            <div class="url-row">
+              <span class="url-label">Other devices</span>
+              <code class="url-text">{{ url }}</code>
+              <button mat-icon-button type="button" (click)="copyText(url)" matTooltip="Copy">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+            </div>
+          }
+          @if (tlsStatus.enabled && tlsStatus.self_signed) {
+            <p class="always-hint">On another device the browser will say the connection is not private. Choose Advanced, then continue. The microphone works after that.</p>
+          }
+          @if (!tlsStatus.enabled) {
+            <p class="always-hint">HTTPS is off, so other devices cannot use the microphone.</p>
+          }
+          @if (tlsStatus.enabled) {
+            <div class="tls-import">
+              <button mat-stroked-button type="button" (click)="tlsCertInput.click()">Certificate</button>
+              <span class="tls-filename">{{ tlsCertName || 'Choose cert.pem' }}</span>
+              <button mat-stroked-button type="button" (click)="tlsKeyInput.click()">Private key</button>
+              <span class="tls-filename">{{ tlsKeyName || 'Choose key.pem' }}</span>
+              <button mat-flat-button type="button" (click)="importTls()" [disabled]="!tlsCertFile || !tlsKeyFile || tlsImporting">
+                Import
+              </button>
+              <input #tlsCertInput type="file" hidden (change)="onTlsFile('cert', $event)">
+              <input #tlsKeyInput type="file" hidden (change)="onTlsFile('key', $event)">
+            </div>
+          }
+        }
+        @if (tlsMessage) {
+          <p class="cloudlog-test-result" [class.success]="tlsMessageOk" [class.error]="!tlsMessageOk">{{ tlsMessage }}</p>
+        }
+
         <div class="settings-grid">
           <div class="setting-field toggle-row">
             <mat-checkbox [(ngModel)]="appSettings.rigctld_enabled">Enable rigctld Server</mat-checkbox>
