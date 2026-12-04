@@ -49,6 +49,14 @@ export class SettingsPanelComponent implements OnInit {
   serialPort = '';
   baudRate = 0;
   stopBits = 0;
+  netUsername = '';
+  netPassword = '';
+  netControlPort = 50001;
+  netRadioName = '';
+  netRadioIndex = 0;
+  netTXEnable = true;
+  netAutoReconnect = true;
+  audioSource: 'local' | 'rig' = 'local';
   captureDevice = -1;
   playbackDevice = -1;
   sampleRate = 48000;
@@ -110,6 +118,7 @@ export class SettingsPanelComponent implements OnInit {
   renamingName = '';
 
   readonly sampleRates = [8000, 12000, 16000, 24000, 44100, 48000];
+  readonly rigSampleRates = [8000, 12000, 16000, 24000, 48000];
   readonly commonBaudRates = [4800, 9600, 19200, 38400, 57600, 115200];
 
   constructor(
@@ -169,6 +178,14 @@ export class SettingsPanelComponent implements OnInit {
     this.serialPort = '';
     this.baudRate = 0;
     this.stopBits = 0;
+    this.netUsername = '';
+    this.netPassword = '';
+    this.netControlPort = 50001;
+    this.netRadioName = '';
+    this.netRadioIndex = 0;
+    this.netTXEnable = true;
+    this.netAutoReconnect = true;
+    this.audioSource = 'local';
     this.captureDevice = -1;
     this.playbackDevice = -1;
     this.sampleRate = 48000;
@@ -199,10 +216,23 @@ export class SettingsPanelComponent implements OnInit {
     this.serialPort = profile.data.serial_port;
     this.baudRate = profile.data.baud_rate || 0;
     this.stopBits = profile.data.stop_bits || 0;
+    this.netUsername = profile.data.net_username || '';
+    this.netPassword = profile.data.net_password || '';
+    this.netControlPort = profile.data.net_control_port || 50001;
+    this.netRadioName = profile.data.net_radio_name || '';
+    this.netRadioIndex = profile.data.net_radio_index ?? 0;
+    this.netTXEnable = profile.data.net_tx_enable ?? true;
+    this.netAutoReconnect = profile.data.net_auto_reconnect ?? true;
     this.captureDevice = profile.data.capture_device;
     this.playbackDevice = profile.data.playback_device;
     this.sampleRate = profile.data.sample_rate || 48000;
     this.updateRigSearch();
+
+    if (profile.data.audio_source === 'rig' || profile.data.audio_source === 'local') {
+      this.audioSource = profile.data.audio_source;
+    } else {
+      this.audioSource = this.rigSupportsStream ? 'rig' : 'local';
+    }
 
     const selFuncs = new Set(profile.data.funcs);
     const selLevels = new Set(profile.data.levels);
@@ -226,13 +256,24 @@ export class SettingsPanelComponent implements OnInit {
     const profileName = this.name.trim() || 'Untitled';
     const funcs = this.profileFuncs.filter(f => f.checked).map(f => f.name);
     const levels = this.profileLevels.filter(l => l.checked).map(l => l.name);
+    const effectiveAudioSource: 'local' | 'rig' = this.rigSupportsStream ? this.audioSource : 'local';
     const data: Partial<RigProfile> = {
       name: profileName,
       data: {
         rig_model: this.rigModel,
-        serial_port: this.serialPort,
-        baud_rate: this.baudRate || 0,
-        stop_bits: this.stopBits || 0,
+        serial_port: this.serialPort.trim(),
+        baud_rate: this.isSerialRig ? (this.baudRate || 0) : 0,
+        stop_bits: this.isSerialRig ? (this.stopBits || 0) : 0,
+        ...(this.isNetAuthRig ? {
+          net_username: this.netUsername,
+          net_password: this.netPassword,
+          net_control_port: this.netControlPort || 50001,
+          net_radio_index: this.netRadioIndex,
+          net_radio_name: this.netRadioName.trim(),
+          net_tx_enable: this.netTXEnable,
+          net_auto_reconnect: this.netAutoReconnect,
+        } : {}),
+        audio_source: effectiveAudioSource,
         capture_device: this.captureDevice,
         playback_device: this.playbackDevice,
         sample_rate: this.sampleRate,
@@ -302,6 +343,53 @@ export class SettingsPanelComponent implements OnInit {
   selectRig(rig: RigInfo) {
     this.rigModel = rig.model;
     this.rigSearch = `${rig.mfg_name} ${rig.model_name} (${rig.model})`;
+    if (rig.supports_stream) {
+      this.audioSource = 'rig';
+      if (!this.rigSampleRates.includes(this.sampleRate)) {
+        this.sampleRate = 48000;
+      }
+    } else {
+      this.audioSource = 'local';
+    }
+    if (rig.has_net_auth && !this.netControlPort) {
+      this.netControlPort = 50001;
+    }
+  }
+
+  get selectedRigInfo(): RigInfo | undefined {
+    return this.settings.rigs$.value.find(r => r.model === this.rigModel);
+  }
+
+  get isNetAuthRig(): boolean {
+    return Boolean(this.selectedRigInfo?.has_net_auth);
+  }
+
+  get isNetworkRig(): boolean {
+    return this.isNetAuthRig || this.selectedRigInfo?.port_type === 'network';
+  }
+
+  get isSerialRig(): boolean {
+    const pt = this.selectedRigInfo?.port_type;
+    return !pt || pt === 'serial';
+  }
+
+  get rigSupportsStream(): boolean {
+    return Boolean(this.selectedRigInfo?.supports_stream);
+  }
+
+  get useRigAudio(): boolean {
+    return this.rigSupportsStream && this.audioSource === 'rig';
+  }
+
+  get availableSampleRates(): number[] {
+    return this.useRigAudio ? this.rigSampleRates : this.sampleRates;
+  }
+
+  onAudioSourceChange(source: 'local' | 'rig') {
+    this.audioSource = source;
+    if (source === 'rig' && !this.rigSampleRates.includes(this.sampleRate)) {
+      this.sampleRate = 48000;
+    }
   }
 
   displayRig(rig: RigInfo | string): string {

@@ -5,6 +5,9 @@ export interface RigInfo {
   model: number;
   mfg_name: string;
   model_name: string;
+  port_type?: string;
+  has_net_auth?: boolean;
+  supports_stream?: boolean;
 }
 
 export interface AudioDeviceInfo {

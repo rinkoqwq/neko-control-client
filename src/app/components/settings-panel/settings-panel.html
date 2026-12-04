@@ -34,7 +34,7 @@
               <input matInput [(ngModel)]="name" placeholder="e.g. HF SSB">
             </mat-form-field>
 
-            <h4 class="cap-title">Rig / Serial</h4>
+            <h4 class="cap-title">{{ isNetworkRig ? 'Rig / Network' : 'Rig / Serial' }}</h4>
             <div class="settings-grid">
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
                 <mat-label>Rig Model</mat-label>
@@ -50,70 +50,124 @@
                 </mat-autocomplete>
               </mat-form-field>
 
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-                <mat-label>Serial Port</mat-label>
-                <input matInput [(ngModel)]="serialPort" [matAutocomplete]="portAuto" placeholder="e.g. /dev/ttyUSB0, COM3, localhost:4532">
-                <mat-autocomplete #portAuto="matAutocomplete">
-                  @for (port of settings.serialPorts$ | async; track port) {
-                    <mat-option [value]="port">{{ port }}</mat-option>
-                  }
-                </mat-autocomplete>
-              </mat-form-field>
+              @if (isNetworkRig) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Rig IP / Host</mat-label>
+                  <input matInput [(ngModel)]="serialPort" placeholder="e.g. 192.168.1.100">
+                </mat-form-field>
+              } @else {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Serial Port</mat-label>
+                  <input matInput [(ngModel)]="serialPort" [matAutocomplete]="portAuto" placeholder="e.g. /dev/ttyUSB0, COM3, localhost:4532">
+                  <mat-autocomplete #portAuto="matAutocomplete">
+                    @for (port of settings.serialPorts$ | async; track port) {
+                      <mat-option [value]="port">{{ port }}</mat-option>
+                    }
+                  </mat-autocomplete>
+                </mat-form-field>
+              }
 
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-                <mat-label>Baud Rate</mat-label>
-                <input matInput [(ngModel)]="baudRateDisplay" [matAutocomplete]="baudAuto" placeholder="Default">
-                <mat-autocomplete #baudAuto="matAutocomplete" (optionSelected)="baudRate = $event.option.value">
-                  @for (rate of commonBaudRates; track rate) {
-                    <mat-option [value]="rate">{{ rate }}</mat-option>
-                  }
-                </mat-autocomplete>
-              </mat-form-field>
+              @if (isSerialRig) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Baud Rate</mat-label>
+                  <input matInput [(ngModel)]="baudRateDisplay" [matAutocomplete]="baudAuto" placeholder="Default">
+                  <mat-autocomplete #baudAuto="matAutocomplete" (optionSelected)="baudRate = $event.option.value">
+                    @for (rate of commonBaudRates; track rate) {
+                      <mat-option [value]="rate">{{ rate }}</mat-option>
+                    }
+                  </mat-autocomplete>
+                </mat-form-field>
 
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-                <mat-label>Stop Bits</mat-label>
-                <mat-select [(value)]="stopBits">
-                  <mat-option [value]="0">Default</mat-option>
-                  <mat-option [value]="1">1</mat-option>
-                  <mat-option [value]="2">2</mat-option>
-                </mat-select>
-              </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Stop Bits</mat-label>
+                  <mat-select [(value)]="stopBits">
+                    <mat-option [value]="0">Default</mat-option>
+                    <mat-option [value]="1">1</mat-option>
+                    <mat-option [value]="2">2</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              }
+
+              @if (isNetAuthRig) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Control Port</mat-label>
+                  <input matInput type="number" [(ngModel)]="netControlPort" placeholder="50001">
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Username</mat-label>
+                  <input matInput [(ngModel)]="netUsername" autocomplete="off">
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Password</mat-label>
+                  <input matInput type="password" [(ngModel)]="netPassword" autocomplete="off">
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Radio Name (optional)</mat-label>
+                  <input matInput [(ngModel)]="netRadioName" placeholder="Leave blank to select first radio">
+                </mat-form-field>
+
+                <div class="setting-field toggle-row">
+                  <mat-checkbox [(ngModel)]="netTXEnable">Enable TX Audio</mat-checkbox>
+                </div>
+
+                <div class="setting-field toggle-row">
+                  <mat-checkbox [(ngModel)]="netAutoReconnect">Auto Reconnect</mat-checkbox>
+                </div>
+              }
             </div>
 
             @if (settings.audioDevices$ | async; as devs) {
               <h4 class="cap-title">Audio</h4>
               <div class="settings-grid">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-                  <mat-label>Capture Device</mat-label>
-                  <mat-select [(value)]="captureDevice">
-                    <mat-option [value]="-1">Default</mat-option>
-                    @for (d of devs.capture; track d.index) {
-                      <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                @if (rigSupportsStream) {
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                    <mat-label>Audio Source</mat-label>
+                    <mat-select [value]="audioSource" (selectionChange)="onAudioSourceChange($event.value)">
+                      <mat-option value="rig">Hamlib Rig Audio (Built-in)</mat-option>
+                      <mat-option value="local">Local Audio Device</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                }
 
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
-                  <mat-label>Playback Device</mat-label>
-                  <mat-select [(value)]="playbackDevice">
-                    <mat-option [value]="-1">Default</mat-option>
-                    @for (d of devs.playback; track d.index) {
-                      <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                @if (!useRigAudio) {
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                    <mat-label>Capture Device</mat-label>
+                    <mat-select [(value)]="captureDevice">
+                      <mat-option [value]="-1">Default</mat-option>
+                      @for (d of devs.capture; track d.index) {
+                        <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                    <mat-label>Playback Device</mat-label>
+                    <mat-select [(value)]="playbackDevice">
+                      <mat-option [value]="-1">Default</mat-option>
+                      @for (d of devs.playback; track d.index) {
+                        <mat-option [value]="d.index">{{ d.name }}{{ d.is_default ? ' ★' : '' }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
 
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
                   <mat-label>Sample Rate</mat-label>
                   <input matInput type="number" [(ngModel)]="sampleRate" [matAutocomplete]="srAuto" placeholder="e.g. 48000">
                   <span matTextSuffix>Hz</span>
                   <mat-autocomplete #srAuto="matAutocomplete">
-                    @for (rate of sampleRates; track rate) {
+                    @for (rate of availableSampleRates; track rate) {
                       <mat-option [value]="rate">{{ rate }} Hz</mat-option>
                     }
                   </mat-autocomplete>
                 </mat-form-field>
               </div>
+              @if (useRigAudio) {
+                <p class="always-hint">Audio streams directly over the network via Hamlib — no local sound card needed.</p>
+              }
             }
 
             <h4 class="cap-title">

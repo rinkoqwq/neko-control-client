@@ -11,6 +11,14 @@ export interface ProfileData {
   serial_port: string;
   baud_rate: number;
   stop_bits: number;
+  net_username?: string;
+  net_password?: string;
+  net_control_port?: number;
+  net_radio_index?: number;
+  net_radio_name?: string;
+  net_tx_enable?: boolean;
+  net_auto_reconnect?: boolean;
+  audio_source?: 'local' | 'rig' | '';
   capture_device: number;
   playback_device: number;
   sample_rate: number;

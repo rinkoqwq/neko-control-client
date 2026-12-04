@@ -22,7 +22,7 @@ export class FrequencyComponent implements OnInit, OnDestroy {
   private editing = false;
 
   modes = ['USB','LSB','CW','CWR','RTTY','RTTYR','AM','FM','WFM','AMS',
-           'PKTLSB','PKTUSB','PKTFM','ECSSUSB','ECSSLSB','FA','SAM','SAL','SAH','DSB'];
+           'PKTLSB','PKTUSB','PKTFM','FM-D','AM-D','D-STAR','ECSSUSB','ECSSLSB','FA','SAM','SAL','SAH','DSB'];
   vfos = [
     { value: 'VFOA', label: 'VFO A' },
     { value: 'VFOB', label: 'VFO B' },
