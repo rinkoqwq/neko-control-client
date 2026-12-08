@@ -83,9 +83,10 @@ html:not([class*="theme-"]) body {
 }
 
 .app-root {
+  box-sizing: border-box;
   max-width: 720px;
   width: 100%;
-  padding: 20px 16px;
+  padding: 16px;
 
   &.two-columns-root {
     max-width: 1448px;

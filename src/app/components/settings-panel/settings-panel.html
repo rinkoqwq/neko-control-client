@@ -170,6 +170,22 @@
               }
             }
 
+            <h4 class="cap-title">Spectrum</h4>
+            <div class="settings-grid">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                <mat-label>Spectrum Source</mat-label>
+                <mat-select [(value)]="spectrumSource">
+                  <mat-option value="">Auto (use rig built-in if supported)</mat-option>
+                  <mat-option value="icom">Icom (Hamlib)</mat-option>
+                  <mat-option value="mock">Mock (Test Generator)</mat-option>
+                  <mat-option value="none">Disabled</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            @if (selectedRigInfo?.supports_spectrum) {
+              <p class="always-hint">This rig supports built-in Hamlib spectrum scope streaming.</p>
+            }
+
             <h4 class="cap-title">
               Functions
               <mat-checkbox [checked]="allFuncsChecked" [indeterminate]="someFuncsChecked"

@@ -1,16 +1,52 @@
-<mat-toolbar color="primary" class="top-bar">
-  <span class="toolbar-title">Neko Control</span>
-  <span class="toolbar-spacer"></span>
-  <button mat-icon-button (click)="toggleColumns()" [matTooltip]="columns === 1 ? 'Two columns' : 'One column'" aria-label="Toggle layout">
-    <mat-icon>{{ columns === 1 ? 'view_column' : 'view_agenda' }}</mat-icon>
+<div class="top-bar-shell" [class.hidden]="effectiveToolbarHidden">
+  <mat-toolbar color="primary" class="top-bar">
+    <span class="toolbar-title">Neko Control</span>
+    <app-status-bar class="toolbar-status" />
+    <span class="toolbar-spacer"></span>
+    @if (spectrumAvailable) {
+      <button mat-icon-button
+              (click)="toggleSpectrum()"
+              [class.toolbar-btn-active]="spectrumEnabled"
+              [matTooltip]="spectrumEnabled ? 'Hide spectrum' : 'Show spectrum'"
+              aria-label="Toggle spectrum">
+        <mat-icon>show_chart</mat-icon>
+      </button>
+    }
+    <button mat-icon-button
+            (click)="toggleColumns()"
+            [disabled]="showSpectrum"
+            [matTooltip]="showSpectrum ? 'Two columns (locked while spectrum is shown)' : (columns === 1 ? 'Two columns' : 'One column')"
+            aria-label="Toggle layout">
+      <mat-icon>{{ effectiveColumns === 1 ? 'view_column' : 'view_agenda' }}</mat-icon>
+    </button>
+    <button mat-icon-button [matMenuTriggerFor]="themeMenu" aria-label="Theme">
+      <mat-icon>palette</mat-icon>
+    </button>
+    <button mat-icon-button (click)="openSettings()" aria-label="Settings">
+      <mat-icon>settings</mat-icon>
+    </button>
+    <button mat-icon-button (click)="hideToolbar()" matTooltip="Hide toolbar" aria-label="Hide toolbar">
+      <mat-icon>expand_less</mat-icon>
+    </button>
+  </mat-toolbar>
+</div>
+
+@if (effectiveToolbarHidden) {
+  <button type="button"
+          class="toolbar-pull-tab"
+          (click)="showToolbar()"
+          [matTooltip]="pullTabTooltip"
+          aria-label="Show toolbar">
+    <span class="mini-dot"
+          [class.connected]="(rig.status$ | async) === 'connected'"
+          [class.connecting]="(rig.status$ | async) === 'connecting'"></span>
+    <span class="mini-dot"
+          [class.connected]="(audio.status$ | async) === 'connected'"
+          [class.connecting]="(audio.status$ | async) === 'connecting'"
+          [class.error]="(audio.status$ | async) === 'error'"></span>
+    <mat-icon class="pull-icon">expand_more</mat-icon>
   </button>
-  <button mat-icon-button [matMenuTriggerFor]="themeMenu" aria-label="Theme">
-    <mat-icon>palette</mat-icon>
-  </button>
-  <button mat-icon-button (click)="openSettings()" aria-label="Settings">
-    <mat-icon>settings</mat-icon>
-  </button>
-</mat-toolbar>
+}
 
 <mat-menu #themeMenu="matMenu">
   @for (t of theme.themes; track t.id) {
@@ -24,16 +60,20 @@
   }
 </mat-menu>
 
-<div class="app-root" [class.two-columns-root]="columns === 2">
-  <app-status-bar />
+<div class="app-root" [class.two-columns-root]="effectiveColumns === 2">
+  @if (showSpectrum) {
+    <div class="spectrum-stage-wrapper">
+      <app-spectrum-panel (theatreChange)="onSpectrumTheatreChange($event)" />
+    </div>
+  }
 
-  <div class="panels" [class.two-columns]="columns === 2">
+  <div class="panels" [class.two-columns]="effectiveColumns === 2">
     <div class="panel-column">
       <app-frequency />
 
       <div cdkDropList #leftList="cdkDropList"
            [cdkDropListData]="leftPanels"
-           [cdkDropListConnectedTo]="columns === 2 && rightList ? [rightList] : []"
+           [cdkDropListConnectedTo]="effectiveColumns === 2 && rightList ? [rightList] : []"
            (cdkDropListDropped)="onDrop($event)">
         @for (panel of leftPanels; track panel.id) {
           <div class="panel-wrapper" cdkDrag>
@@ -44,7 +84,7 @@
       </div>
     </div>
 
-    @if (columns === 2) {
+    @if (effectiveColumns === 2) {
       <div class="panel-column"
            cdkDropList #rightList="cdkDropList"
            [cdkDropListData]="rightPanels"

@@ -8,6 +8,7 @@ export interface RigInfo {
   port_type?: string;
   has_net_auth?: boolean;
   supports_stream?: boolean;
+  supports_spectrum?: boolean;
 }
 
 export interface AudioDeviceInfo {

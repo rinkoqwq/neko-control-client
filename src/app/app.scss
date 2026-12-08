@@ -5,23 +5,123 @@
   width: 100%;
 }
 
-.top-bar {
+.top-bar-shell {
   width: 100%;
   position: sticky;
   top: 0;
   z-index: 10;
+  max-height: 72px;
+  overflow: hidden;
+  transition: max-height 0.2s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s ease;
+
+  &.hidden {
+    max-height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.top-bar {
+  width: 100%;
   font-size: 1.15rem;
   font-weight: 500;
   background: var(--mat-sys-primary) !important;
   color: var(--mat-sys-on-primary) !important;
 }
 
+.toolbar-pull-tab {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  opacity: 0.78;
+  cursor: pointer;
+  transition: opacity 0.15s ease, height 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+    height: 24px;
+    background: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.pull-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+}
+
+.mini-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mat-sys-outline);
+
+  &.connected {
+    background: #22c55e;
+    box-shadow: 0 0 4px rgba(34, 197, 94, 0.7);
+  }
+
+  &.connecting {
+    background: #f59e0b;
+    animation: mini-pulse 1s infinite;
+  }
+
+  &.error {
+    background: #ef4444;
+    box-shadow: 0 0 4px rgba(239, 68, 68, 0.7);
+  }
+}
+
+@keyframes mini-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
 .toolbar-title {
   margin-left: 8px;
+  white-space: nowrap;
+}
+
+.toolbar-status {
+  margin-left: 16px;
+}
+
+@media (max-width: 680px) {
+  .toolbar-title {
+    font-size: 1rem;
+    margin-left: 2px;
+  }
+
+  .toolbar-status {
+    margin-left: 8px;
+  }
 }
 
 .toolbar-spacer {
   flex: 1;
+}
+
+.toolbar-btn-active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.spectrum-stage-wrapper {
+  width: 100%;
 }
 
 .theme-swatch {

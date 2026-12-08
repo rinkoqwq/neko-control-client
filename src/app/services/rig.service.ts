@@ -59,6 +59,8 @@ export class RigService implements OnDestroy {
   readonly allFuncCaps$ = new BehaviorSubject<FuncCap[]>([]);
   readonly allLevelCaps$ = new BehaviorSubject<LevelCap[]>([]);
   readonly activeProfileId$ = new BehaviorSubject<number>(0);
+  readonly spectrumAvailable$ = new BehaviorSubject<boolean>(false);
+  readonly passband$ = new BehaviorSubject<number>(0);
 
   private static readonly SMETER_THRESHOLDS = [-54, -48, -42, -36, -30, -24, -18, -12, -6, 0];
   private static readonly AGC_LABELS = ['OFF', 'SUPERFAST', 'FAST', 'SLOW', 'USER', 'MEDIUM', 'AUTO'];
@@ -113,6 +115,7 @@ export class RigService implements OnDestroy {
         this.funcCaps$.next(data.funcs || []);
         this.levelCaps$.next(data.levels || []);
         this.activeProfileId$.next(data.activeProfile || 0);
+        this.spectrumAvailable$.next(Boolean(data.spectrumAvailable));
         return;
       }
       if (data.data) this.updateState(data.data);
@@ -155,6 +158,13 @@ export class RigService implements OnDestroy {
           break;
         case 'mode':
           this.mode$.next(item.mode);
+          if (typeof item.passband === 'number' && item.passband > 0) {
+            this.passband$.next(item.passband);
+          } else if (typeof item.width === 'number' && item.width > 0) {
+            this.passband$.next(item.width);
+          } else {
+            this.passband$.next(0);
+          }
           break;
         case 'vfo':
           this.vfo$.next(item.vfo);
@@ -262,6 +272,10 @@ export class RigService implements OnDestroy {
     this.queueFrequencyHz(Math.round(mhz * 1_000_000));
   }
 
+  setFrequencyHz(hz: number) {
+    this.queueFrequencyHz(hz);
+  }
+
   adjustFreq(deltaHz: number) {
     const currentHz = Math.round(this.frequency$.value);
     this.queueFrequencyHz(currentHz + Math.round(deltaHz));
@@ -273,7 +287,11 @@ export class RigService implements OnDestroy {
     this.send({ type: 'setPTT', value: next ? 1 : 0 });
   }
 
-  setMode(mode: string) { this.send({ type: 'setMode', mode, passband: -1 }); }
+  setMode(mode: string) {
+    this.mode$.next(mode);
+    this.passband$.next(0);
+    this.send({ type: 'setMode', mode, passband: -1 });
+  }
   setVFO(vfo: string) { this.send({ type: 'setVFO', vfo }); }
   setFunc(fn: string, on: boolean) { this.send({ type: 'setFunc', func: fn, value: on ? 1 : 0 }); }
   setLevel(level: string, value: number) { this.send({ type: 'setLevel', level, value }); }

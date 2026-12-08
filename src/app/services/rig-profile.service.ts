@@ -22,6 +22,8 @@ export interface ProfileData {
   capture_device: number;
   playback_device: number;
   sample_rate: number;
+  spectrum_source?: string;
+  spectrum_span_hz?: number;
   funcs: string[];
   levels: string[];
   custom_buttons: CustomButton[];

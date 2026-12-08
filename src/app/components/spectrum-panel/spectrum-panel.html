@@ -1,0 +1,191 @@
+<div class="card spectrum-card">
+  <div class="spectrum-toolbar">
+    <div class="toolbar-left">
+      <span class="status-dot" [class.live]="connected && active && fpsDisplay > 0" [class.wait]="connected && (!active || fpsDisplay === 0)"></span>
+      <span class="spectrum-title">Spectrum</span>
+      @if (caps?.source) {
+        <span class="source-chip">{{ caps?.source | uppercase }}</span>
+      }
+      <span class="fps-badge">{{ fpsDisplay }} fps</span>
+    </div>
+
+    <div class="toolbar-controls">
+      @if (caps?.scopes && caps!.scopes!.length > 1) {
+        <button mat-stroked-button class="ctrl-btn" [matMenuTriggerFor]="scopeMenu" matTooltip="Select scope">
+          {{ caps!.scopes![state.scopeId]?.name || ('Scope ' + state.scopeId) }}
+          <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #scopeMenu="matMenu">
+          @for (sc of caps!.scopes!; track sc.id) {
+            <button mat-menu-item (click)="onSelectScope(sc.id)">
+              <span>{{ sc.name }}</span>
+              @if (state.scopeId === sc.id) {
+                <mat-icon class="menu-check">check</mat-icon>
+              }
+            </button>
+          }
+        </mat-menu>
+      }
+
+      @if (caps?.canSpan && caps?.spansHz?.length) {
+        <button mat-stroked-button class="ctrl-btn" [matMenuTriggerFor]="spanMenu" matTooltip="Spectrum span">
+          {{ currentSpanLabel }}
+          <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #spanMenu="matMenu">
+          @for (sp of caps!.spansHz!; track sp) {
+            <button mat-menu-item (click)="onSelectSpan(sp)">
+              <span>{{ formatSpan(sp) }}</span>
+              @if (state.spanHz === sp) {
+                <mat-icon class="menu-check">check</mat-icon>
+              }
+            </button>
+          }
+        </mat-menu>
+      }
+
+      @if (canToggleMode) {
+        <button mat-stroked-button class="ctrl-btn" (click)="onToggleMode()" matTooltip="Toggle Center / Fixed mode">
+          {{ isFixedMode ? 'Fixed' : 'Center' }}
+        </button>
+      }
+
+      @if (caps?.canRef) {
+        <button mat-stroked-button class="ctrl-btn" [matMenuTriggerFor]="refMenu" matTooltip="Reference level">
+          Ref {{ state.refDb > 0 ? '+' : '' }}{{ state.refDb | number:'1.0-0' }}dB
+          <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #refMenu="matMenu">
+          @for (db of refOptions; track db) {
+            <button mat-menu-item (click)="onSelectRef(db)">
+              <span>{{ db > 0 ? '+' : '' }}{{ db }} dB</span>
+              @if (state.refDb === db) {
+                <mat-icon class="menu-check">check</mat-icon>
+              }
+            </button>
+          }
+        </mat-menu>
+      }
+
+      @if (caps?.canHold) {
+        <button mat-stroked-button class="ctrl-btn" [class.active-btn]="state.hold" (click)="onToggleHold()" matTooltip="Hold spectrum updates">
+          <mat-icon>{{ state.hold ? 'pause_circle' : 'play_circle' }}</mat-icon>
+          Hold
+        </button>
+      }
+
+      <button mat-icon-button class="icon-ctrl" (click)="toggleTheatre()"
+              [matTooltip]="theatreMode ? 'Exit expanded view' : 'Expand spectrum view'">
+        <mat-icon>{{ theatreMode ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+      </button>
+
+      <button mat-icon-button class="icon-ctrl" [matMenuTriggerFor]="displayMenu" matTooltip="Display settings">
+        <mat-icon>tune</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (errorMsg) {
+    <div class="spectrum-error">{{ errorMsg }}</div>
+  }
+
+  <div class="spectrum-stage" #stageEl [style.height.px]="effectiveTotalHeight">
+    <canvas #specCanvas
+            class="spec-canvas"
+            (pointerdown)="onCanvasPointerDown($event)"
+            (pointermove)="onCanvasPointerMove($event)"
+            (pointerleave)="onCanvasPointerLeave()"
+            (wheel)="onCanvasWheel($event)"></canvas>
+
+    <div class="axis-divider" (pointerdown)="onSplitPointerDown($event)" title="Drag to adjust spectrum / waterfall ratio">
+      <canvas #axisCanvas class="axis-canvas"></canvas>
+    </div>
+
+    <div class="wf-viewport"
+         #wfViewport
+         [style.height.px]="waterfallHeightPx"
+         (pointerdown)="onCanvasPointerDown($event)"
+         (pointermove)="onCanvasPointerMove($event)"
+         (pointerleave)="onCanvasPointerLeave()"
+         (wheel)="onCanvasWheel($event)">
+      <div #wfVfoLine class="wf-vfo-line" style="display:none"></div>
+      <div #wfHoverLine class="wf-hover-line" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="height-handle" (pointerdown)="onHeightPointerDown($event)" title="Drag to resize spectrum height">
+    <span class="handle-bar"></span>
+  </div>
+</div>
+
+<!-- Display settings popover menu -->
+<mat-menu #displayMenu="matMenu" class="spectrum-display-menu">
+  <div class="menu-body" (click)="$event.stopPropagation()">
+    <div class="menu-section-title">Color Palette</div>
+    <div class="palette-chips">
+      @for (p of palettes; track p.id) {
+        <button mat-stroked-button class="chip-btn" [class.chip-active]="prefs.palette === p.id" (click)="setPalette(p.id)">
+          {{ p.label }}
+        </button>
+      }
+    </div>
+
+    <mat-divider />
+
+    <div class="menu-row">
+      <span>Auto Level</span>
+      <mat-slide-toggle [(ngModel)]="prefs.autoLevel" (change)="onPrefsChanged()" />
+    </div>
+
+    @if (!prefs.autoLevel) {
+      <div class="slider-row">
+        <span class="slider-label">Floor {{ prefs.minLevel }}</span>
+        <mat-slider min="0" max="240" step="1" class="menu-slider">
+          <input matSliderThumb [(ngModel)]="prefs.minLevel" (valueChange)="onPrefsChanged()">
+        </mat-slider>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">Ceiling {{ prefs.maxLevel }}</span>
+        <mat-slider min="15" max="255" step="1" class="menu-slider">
+          <input matSliderThumb [(ngModel)]="prefs.maxLevel" (valueChange)="onPrefsChanged()">
+        </mat-slider>
+      </div>
+    }
+
+    <mat-divider />
+
+    <div class="slider-row">
+      <span class="slider-label">Smoothing</span>
+      <mat-slider min="0" max="3" step="1" class="menu-slider">
+        <input matSliderThumb [(ngModel)]="prefs.smoothing" (valueChange)="onPrefsChanged()">
+      </mat-slider>
+    </div>
+
+    <div class="menu-row">
+      <span>Frequency Blur</span>
+      <mat-slide-toggle [(ngModel)]="prefs.freqBlur" (change)="onPrefsChanged()" />
+    </div>
+
+    <div class="menu-row">
+      <span>Peak Hold</span>
+      <div class="peak-actions">
+        @if (prefs.peakHold) {
+          <button mat-button class="mini-reset" (click)="clearPeakHold()">Reset</button>
+        }
+        <mat-slide-toggle [(ngModel)]="prefs.peakHold" (change)="onPrefsChanged()" />
+      </div>
+    </div>
+
+    <mat-divider />
+
+    <div class="menu-section-title">Click / Wheel Step</div>
+    <div class="palette-chips">
+      @for (st of tuneSteps; track st.hz) {
+        <button mat-stroked-button class="chip-btn" [class.chip-active]="prefs.tuneStepHz === st.hz"
+                (click)="prefs.tuneStepHz = st.hz; onPrefsChanged()">
+          {{ st.label }}
+        </button>
+      }
+    </div>
+  </div>
+</mat-menu>

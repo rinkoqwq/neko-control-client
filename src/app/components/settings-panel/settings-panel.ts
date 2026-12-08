@@ -60,6 +60,7 @@ export class SettingsPanelComponent implements OnInit {
   captureDevice = -1;
   playbackDevice = -1;
   sampleRate = 48000;
+  spectrumSource = '';
   rigSearch: string | RigInfo = '';
   filteredRigs: RigInfo[] = [];
   profileFuncs: { name: string; checked: boolean }[] = [];
@@ -189,6 +190,7 @@ export class SettingsPanelComponent implements OnInit {
     this.captureDevice = -1;
     this.playbackDevice = -1;
     this.sampleRate = 48000;
+    this.spectrumSource = '';
     this.rigSearch = '';
 
     const allFuncs = this.rig.allFuncCaps$.value;
@@ -226,6 +228,7 @@ export class SettingsPanelComponent implements OnInit {
     this.captureDevice = profile.data.capture_device;
     this.playbackDevice = profile.data.playback_device;
     this.sampleRate = profile.data.sample_rate || 48000;
+    this.spectrumSource = profile.data.spectrum_source || '';
     this.updateRigSearch();
 
     if (profile.data.audio_source === 'rig' || profile.data.audio_source === 'local') {
@@ -277,6 +280,7 @@ export class SettingsPanelComponent implements OnInit {
         capture_device: this.captureDevice,
         playback_device: this.playbackDevice,
         sample_rate: this.sampleRate,
+        spectrum_source: this.spectrumSource || '',
         funcs, levels,
         custom_buttons: this.customButtons.filter(b => b.label.trim() && b.command.trim()).map(b => ({
           label: b.label.trim(),
