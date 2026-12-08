@@ -177,12 +177,46 @@
                 <mat-select [(value)]="spectrumSource">
                   <mat-option value="">Auto (use rig built-in if supported)</mat-option>
                   <mat-option value="icom">Icom (Hamlib)</mat-option>
+                  <mat-option value="yaesu-esp32">Yaesu ESP32 (USB Serial)</mat-option>
                   <mat-option value="mock">Mock (Test Generator)</mat-option>
                   <mat-option value="none">Disabled</mat-option>
                 </mat-select>
               </mat-form-field>
+
+              @if (spectrumSource === 'yaesu-esp32') {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Spectrum Serial Port</mat-label>
+                  <input matInput [(ngModel)]="spectrumPort" [matAutocomplete]="specPortAuto" placeholder="/dev/ttyACM0 or /dev/serial/by-id/...">
+                  <mat-autocomplete #specPortAuto="matAutocomplete">
+                    @for (port of settings.serialPorts$ | async; track port) {
+                      <mat-option [value]="port">{{ port }}</mat-option>
+                    }
+                  </mat-autocomplete>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Spectrum Baud Rate</mat-label>
+                  <input matInput type="number" [(ngModel)]="spectrumBaud" [matAutocomplete]="specBaudAuto" placeholder="921600">
+                  <mat-autocomplete #specBaudAuto="matAutocomplete">
+                    @for (b of spectrumBaudRates; track b) {
+                      <mat-option [value]="b">{{ b }}</mat-option>
+                    }
+                  </mat-autocomplete>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="setting-field">
+                  <mat-label>Fallback Span</mat-label>
+                  <mat-select [(value)]="spectrumSpanHz">
+                    @for (sp of spectrumSpanOptions; track sp) {
+                      <mat-option [value]="sp">{{ sp >= 1000000 ? (sp / 1000000) + ' MHz' : (sp / 1000) + ' kHz' }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
             </div>
-            @if (selectedRigInfo?.supports_spectrum) {
+            @if (spectrumSource === 'yaesu-esp32') {
+              <p class="always-hint">Reads 850-bin scope frames from ESP32 USB-CDC and automatically syncs Span / Ref / Mode via the active Hamlib CAT connection.</p>
+            } @else if (selectedRigInfo?.supports_spectrum) {
               <p class="always-hint">This rig supports built-in Hamlib spectrum scope streaming.</p>
             }
 

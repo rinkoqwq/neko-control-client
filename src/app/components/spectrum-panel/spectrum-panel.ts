@@ -114,7 +114,7 @@ export class SpectrumPanelComponent implements OnInit, AfterViewInit, OnDestroy 
     { id: 'gray', label: 'Grayscale' },
   ];
 
-  readonly refOptions = [-20, -15, -10, -5, 0, 5, 10, 15, 20];
+  readonly refOptions = [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30];
   readonly tuneSteps = [
     { hz: 0, label: 'Free' },
     { hz: 100, label: '100 Hz' },
@@ -307,11 +307,34 @@ export class SpectrumPanelComponent implements OnInit, AfterViewInit, OnDestroy 
     return this.state.mode === 'fixed' || this.state.mode === 'fixed_scroll';
   }
 
+  get modeMenuModes(): string[] {
+    if (!this.caps?.canMode || !this.caps.modes) return [];
+    return this.caps.modes;
+  }
+
+  get hasModeMenu(): boolean {
+    return this.modeMenuModes.length > 2;
+  }
+
   get canToggleMode(): boolean {
-    if (!this.caps?.canMode || !this.caps.modes) return false;
+    if (!this.caps?.canMode || !this.caps.modes || this.hasModeMenu) return false;
     const hasCenter = this.caps.modes.some(m => m === 'center' || m === 'center_scroll');
     const hasFixed = this.caps.modes.some(m => m === 'fixed' || m === 'fixed_scroll');
     return hasCenter && hasFixed;
+  }
+
+  formatMode(mode?: string): string {
+    switch (mode) {
+      case 'fixed':
+      case 'fixed_scroll':
+        return 'Fixed';
+      case 'cursor':
+        return 'Cursor';
+      case 'center':
+      case 'center_scroll':
+      default:
+        return 'Center';
+    }
   }
 
   formatSpan(hz: number): string {
@@ -324,6 +347,10 @@ export class SpectrumPanelComponent implements OnInit, AfterViewInit, OnDestroy 
 
   onSelectSpan(hz: number) {
     this.spectrum.setSpan(hz);
+  }
+
+  onSelectMode(mode: string) {
+    this.spectrum.setMode(mode);
   }
 
   onToggleMode() {

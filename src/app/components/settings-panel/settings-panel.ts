@@ -61,6 +61,9 @@ export class SettingsPanelComponent implements OnInit {
   playbackDevice = -1;
   sampleRate = 48000;
   spectrumSource = '';
+  spectrumPort = '';
+  spectrumBaud = 921600;
+  spectrumSpanHz = 200000;
   rigSearch: string | RigInfo = '';
   filteredRigs: RigInfo[] = [];
   profileFuncs: { name: string; checked: boolean }[] = [];
@@ -121,6 +124,8 @@ export class SettingsPanelComponent implements OnInit {
   readonly sampleRates = [8000, 12000, 16000, 24000, 44100, 48000];
   readonly rigSampleRates = [8000, 12000, 16000, 24000, 48000];
   readonly commonBaudRates = [4800, 9600, 19200, 38400, 57600, 115200];
+  readonly spectrumBaudRates = [115200, 230400, 460800, 921600];
+  readonly spectrumSpanOptions = [1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
 
   constructor(
     public settings: SettingsService,
@@ -191,6 +196,9 @@ export class SettingsPanelComponent implements OnInit {
     this.playbackDevice = -1;
     this.sampleRate = 48000;
     this.spectrumSource = '';
+    this.spectrumPort = '';
+    this.spectrumBaud = 921600;
+    this.spectrumSpanHz = 200000;
     this.rigSearch = '';
 
     const allFuncs = this.rig.allFuncCaps$.value;
@@ -229,6 +237,9 @@ export class SettingsPanelComponent implements OnInit {
     this.playbackDevice = profile.data.playback_device;
     this.sampleRate = profile.data.sample_rate || 48000;
     this.spectrumSource = profile.data.spectrum_source || '';
+    this.spectrumPort = profile.data.spectrum_port || '';
+    this.spectrumBaud = profile.data.spectrum_baud || 921600;
+    this.spectrumSpanHz = profile.data.spectrum_span_hz || 200000;
     this.updateRigSearch();
 
     if (profile.data.audio_source === 'rig' || profile.data.audio_source === 'local') {
@@ -281,6 +292,11 @@ export class SettingsPanelComponent implements OnInit {
         playback_device: this.playbackDevice,
         sample_rate: this.sampleRate,
         spectrum_source: this.spectrumSource || '',
+        ...(this.spectrumSource === 'yaesu-esp32' ? {
+          spectrum_port: this.spectrumPort.trim(),
+          spectrum_baud: this.spectrumBaud || 921600,
+          spectrum_span_hz: this.spectrumSpanHz || 200000,
+        } : {}),
         funcs, levels,
         custom_buttons: this.customButtons.filter(b => b.label.trim() && b.command.trim()).map(b => ({
           label: b.label.trim(),

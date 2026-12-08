@@ -23,6 +23,8 @@ export interface ProfileData {
   playback_device: number;
   sample_rate: number;
   spectrum_source?: string;
+  spectrum_port?: string;
+  spectrum_baud?: number;
   spectrum_span_hz?: number;
   funcs: string[];
   levels: string[];

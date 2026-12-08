@@ -44,7 +44,22 @@
         </mat-menu>
       }
 
-      @if (canToggleMode) {
+      @if (hasModeMenu) {
+        <button mat-stroked-button class="ctrl-btn" [matMenuTriggerFor]="modeMenu" matTooltip="Spectrum mode">
+          {{ formatMode(state.mode) }}
+          <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #modeMenu="matMenu">
+          @for (m of modeMenuModes; track m) {
+            <button mat-menu-item (click)="onSelectMode(m)">
+              <span>{{ formatMode(m) }}</span>
+              @if (state.mode === m) {
+                <mat-icon class="menu-check">check</mat-icon>
+              }
+            </button>
+          }
+        </mat-menu>
+      } @else if (canToggleMode) {
         <button mat-stroked-button class="ctrl-btn" (click)="onToggleMode()" matTooltip="Toggle Center / Fixed mode">
           {{ isFixedMode ? 'Fixed' : 'Center' }}
         </button>
@@ -52,7 +67,7 @@
 
       @if (caps?.canRef) {
         <button mat-stroked-button class="ctrl-btn" [matMenuTriggerFor]="refMenu" matTooltip="Reference level">
-          Ref {{ state.refDb > 0 ? '+' : '' }}{{ state.refDb | number:'1.0-0' }}dB
+          Ref {{ state.refDb > 0 ? '+' : '' }}{{ state.refDb | number:'1.0-1' }}dB
           <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
         </button>
         <mat-menu #refMenu="matMenu">
